@@ -13,11 +13,12 @@ The fork, including every change made in it, is distributed under the same licen
   downloaded from the original repository's public release files.
 - Pedal tones for Zoom MultiStomp-family pedals (planned, see `docs/pedal-tones/README.md`).
 
-## Third-party code that the pedal-tone work will include
+## Third-party code included for pedal tones
 
-- [BassFXGen](https://github.com/onnihanski/BassFXGen) and
-  [msplus-kit](https://github.com/onnihanski/msplus-kit), © Onni Hanski, MIT licence. Their
-  files will be copied unchanged under `vendor/`, each with its licence text.
+- `vendor/bassfxgen/`: files from [BassFXGen](https://github.com/onnihanski/BassFXGen) and its copy
+  of [msplus-kit](https://github.com/onnihanski/msplus-kit), © Onni Hanski, MIT licence, copied
+  unchanged (`vendor/bassfxgen/LICENSE`, `vendor/bassfxgen/vendor/msplus-kit/LICENSE` and its
+  `NOTICE.md`). The source commit and checksums are in `vendor/bassfxgen/SOURCE.json`.
 
 ## Trademarks
 

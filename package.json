@@ -14,7 +14,7 @@
     "test": "bun test",
     "test:e2e": "cd apps/desktop && playwright test",
     "test:update-golden": "UPDATE_GOLDEN=1 bun test packages/song-core/test/golden.test.ts",
-    "typecheck": "tsc -p packages/song-core --noEmit && tsc -p packages/mcp-server --noEmit && cd apps/desktop && bun run check --threshold error",
+    "typecheck": "tsc -p packages/song-core --noEmit && tsc -p packages/mcp-server --noEmit && tsc -p packages/tone-core --noEmit && cd apps/desktop && bun run check --threshold error",
     "lint": "prettier --check . && eslint .",
     "format": "prettier --write .",
     "bench": "bun bench/convert.ts",

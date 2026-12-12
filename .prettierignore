@@ -9,3 +9,5 @@ packages/fixtures/golden/
 **/src-tauri/gen
 .dev-home
 apps/desktop/public/ort
+# Copied unchanged from BassFXGen (fork): never reformat
+vendor/

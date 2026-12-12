@@ -37,8 +37,11 @@ Upstream docs start at [docs/README.md](docs/README.md); follow upstream's
 
 ## Vendored code
 
-- `vendor/bassfxgen/` and `vendor/msplus-kit/` (from phase 1.1) are copied UNCHANGED and checked by
-  SHA-256. Never edit them here: change them in their own repo, then run the copy script again.
+- `vendor/bassfxgen/` (BassFXGen's files with its own msplus-kit copy, keeping BassFXGen's paths) is
+  copied UNCHANGED and checked by SHA-256 (`packages/tone-core/test/vendor.test.ts`). Never edit it
+  here: change BassFXGen, then `bun packages/tone-core/scripts/vendor-bassfxgen.ts <checkout>`.
+  Add a file to `packages/tone-core/scripts/vendor-files.json` before copying it.
+- App and MCP code import pedal-tone logic only from `@fretline/tone-core`, never from `vendor/`.
 - Effect, knob and category names stay exactly as in Zoom's PDFs (they come from msplus-kit's data).
   Never invent effects, knobs or ranges.
 
