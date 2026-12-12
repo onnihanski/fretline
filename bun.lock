@@ -69,6 +69,10 @@
         "@coderline/alphatab": "1.9.0",
       },
     },
+    "packages/tone-core": {
+      "name": "@fretline/tone-core",
+      "version": "0.0.0",
+    },
   },
   "overrides": {
     "stb-vorbis": "0.0.8",
@@ -109,6 +113,8 @@
     "@fretline/mcp-server": ["@fretline/mcp-server@workspace:packages/mcp-server"],
 
     "@fretline/song-core": ["@fretline/song-core@workspace:packages/song-core"],
+
+    "@fretline/tone-core": ["@fretline/tone-core@workspace:packages/tone-core"],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 

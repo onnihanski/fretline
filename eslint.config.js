@@ -12,6 +12,7 @@ export default tseslint.config(
       '**/src-tauri/gen/**',
       '.dev-home/**',
       '**/public/ort/**',
+      'vendor/**', // copied unchanged from BassFXGen (fork)
     ],
   },
   js.configs.recommended,

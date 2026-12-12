@@ -25,11 +25,11 @@ https://claude.ai/artifact/FF83E4zsfiE3nKmtqbwvJp (private to the owner). Design
 Status: `[x]` merged, `[~]` open PR, `[ ]` not started.
 
 **Phase 0: fork setup**
-- [~] 0.1 Fork identity: app id, updater and MCP download feed, release scripts, README note, NOTICE.md.
-- [~] 0.2 CLAUDE.md, this plan, ADR fork-0001.
+- [x] 0.1 Fork identity: app id, updater and MCP download feed, release scripts, README note, NOTICE.md.
+- [x] 0.2 CLAUDE.md, this plan, ADR fork-0001.
 
 **Phase 1: tones without a pedal**
-- [ ] 1.1 Vendor msplus-kit (tag) and BassFXGen modules unchanged + SHA test + copy script; `packages/tone-core` typed wrapper; same seed gives the same recipe as BassFXGen's golden fixture. (New vendored code, no npm packages.)
+- [~] 1.1 Vendor BassFXGen's modules unchanged (with its own msplus-kit copy) + SHA test + copy script; `packages/tone-core` typed wrapper; same seed gives the same recipe as BassFXGen's golden fixture.
 - [ ] 1.2 `tones.json` sidecar: schema, read/write (Rust shell and browser storage), in `.fretline` share bundles, history.
 - [ ] 1.3 Tone panel: Generate, Vary, Describe, slot locks, knob editing on real steps, Why it works, Learn, Copy as text, Open in BassFXGen.
 - [ ] 1.4 Section bar tone chips, per-section tones, stage view tone card, Ctrl+K commands, shortcut.
@@ -51,6 +51,23 @@ Status: `[x]` merged, `[~]` open PR, `[ ]` not started.
 - [ ] 4.2 Clean patch for transcription; Match tone from a take or file.
 - [ ] 4.3 Practice stats per tone; `tone_lesson` prompt.
 - [ ] 4.4 Optional: import BassPractice exercises as songs with their tones.
+
+## Code: vendor/bassfxgen and tone-core
+
+- `vendor/bassfxgen/` keeps BassFXGen's own paths (`js/`, `data/`, `vendor/msplus-kit/`, and its
+  golden fixture under `tests/`), because its `js/` files import its copy of msplus-kit by
+  relative path. The list is `packages/tone-core/scripts/vendor-files.json`; copy again with
+  `bun packages/tone-core/scripts/vendor-bassfxgen.ts <BassFXGen checkout>`.
+  `packages/tone-core/test/vendor.test.ts` checks every file's SHA-256 against
+  `vendor/bassfxgen/SOURCE.json`.
+- The msplus-kit copy is the one BassFXGen ships (v0.2.0 at BassFXGen 28ba39f: data, rules, links).
+  The MIDI half of msplus-kit (v0.4.0: SysEx, safe connection, transports) arrives in phase 3,
+  ideally through BassFXGen once its PR 165 merges, so both apps keep one copy of the kit.
+- `packages/tone-core` (`@fretline/tone-core`) is the only thing the app and the MCP server
+  import: `pedalData`, `styleOptions`, `pedalForTrackKind`, `generateTone` (style), `randomTone`
+  (with locked slots), `describeTone`, `checkTone`, `toneToLink` / `toneFromLink`,
+  `bassFxGenUrl`, `toneToText`, `explainTone`, `learnEffect` / `learnKnob`. Pure, like
+  `song-core`. `test/golden.test.ts` proves the same seed gives the same recipe as BassFXGen.
 
 ## Safety rules for the pedal
 
