@@ -45,7 +45,7 @@ The song appears in the Fretline library and opens in the player.
 In Settings → Claude, click **Download server** (about 55 MB, it carries its own runtime), then run the command shown below the button in a terminal. It looks like:
 
 ```bash
-claude mcp add fretline -- "C:\Users\<you>\AppData\Local\fi.villejokinen.fretline\mcp\fretline-mcp.exe"
+claude mcp add fretline -- "C:\Users\<you>\AppData\Local\io.github.onnihanski.fretline\mcp\fretline-mcp.exe"
 ```
 
 More options and manual config: [05-mcp-server.md](05-mcp-server.md#installing).

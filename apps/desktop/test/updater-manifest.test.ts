@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildManifest, findInstallers } from '../scripts/updater-manifest.ts';
 
-const base = 'https://github.com/VilleJokinen/fretline/releases/download/v0.2.0/';
+const base = 'https://github.com/onnihanski/fretline/releases/download/v0.2.0/';
 
 async function sigDir(files: Record<string, string>): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), 'fretline-sigs-'));

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { claudeCodeCommand, claudeDesktopSnippet, extensionAdvice, serverState, type ConnectInfo } from '../src/runtime/connect.ts';
 
-const exe = String.raw`C:\Users\me\AppData\Local\fi.villejokinen.fretline\mcp\fretline-mcp.exe`;
+const exe = String.raw`C:\Users\me\AppData\Local\io.github.onnihanski.fretline\mcp\fretline-mcp.exe`;
 const info: ConnectInfo = {
   serverPath: exe,
   installedVersion: '0.2.0',

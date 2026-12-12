@@ -5,7 +5,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-export const APP_IDENTIFIER = 'fi.villejokinen.fretline';
+export const APP_IDENTIFIER = 'io.github.onnihanski.fretline';
 
 export interface DataDirEnv {
   env?: Record<string, string | undefined>;
@@ -13,7 +13,7 @@ export interface DataDirEnv {
   home?: string;
 }
 
-/** `FRETLINE_HOME` if set and non-empty, else `<OS data dir>/fi.villejokinen.fretline`. */
+/** `FRETLINE_HOME` if set and non-empty, else `<OS data dir>/io.github.onnihanski.fretline`. */
 export function resolveDataDir({ env = process.env, platform = process.platform, home = homedir() }: DataDirEnv = {}): string {
   const override = env.FRETLINE_HOME;
   if (override) return override;

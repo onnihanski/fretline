@@ -1,5 +1,13 @@
 # Fretline
 
+> **This is Onni Hanski's fork of [Fretline](https://github.com/VilleJokinen/fretline) by Ville Jokinen.**
+> It adds pedal tones for the Zoom B2 FOUR (bass) and G2 FOUR (guitar), made by
+> [BassFXGen](https://github.com/onnihanski/BassFXGen) (work in progress).
+> It installs and stores its data separately from the original app (app id `io.github.onnihanski.fretline`)
+> and updates only from this fork's releases. The fork has no releases yet: until it does, use the
+> original app's installers below, or build from source. Unofficial: not made or supported by Zoom
+> Corporation. See [NOTICE.md](NOTICE.md).
+
 [![CI](https://github.com/VilleJokinen/fretline/actions/workflows/ci.yml/badge.svg)](https://github.com/VilleJokinen/fretline/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/VilleJokinen/fretline)](https://github.com/VilleJokinen/fretline/releases/latest)
@@ -122,7 +130,7 @@ The MCP server is not bundled in the installer, which stays about 6 MB. Fretline
 **Claude Code:** click **Download server** in Settings → Claude (about 55 MB, a self-contained binary), then run the command Settings shows, which looks like:
 
 ```bash
-claude mcp add fretline -- "C:\Users\<you>\AppData\Local\fi.villejokinen.fretline\mcp\fretline-mcp.exe"
+claude mcp add fretline -- "C:\Users\<you>\AppData\Local\io.github.onnihanski.fretline\mcp\fretline-mcp.exe"
 ```
 
 The standalone binaries are also on each release (`fretline-mcp-<os>-<arch>.gz`) if you want to run the server elsewhere. Details, manual config and tool list: [docs/05-mcp-server.md](docs/05-mcp-server.md#installing).

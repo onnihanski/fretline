@@ -14,7 +14,7 @@ use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-pub const REPO: &str = "VilleJokinen/fretline";
+pub const REPO: &str = "onnihanski/fretline";
 const MAX_DOWNLOAD: u64 = 200 * 1024 * 1024;
 
 pub fn release_url(version: &str) -> String {

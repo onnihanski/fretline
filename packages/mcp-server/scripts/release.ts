@@ -49,8 +49,8 @@ const manifest = {
     'Fretline is a guitar practice player. This extension lets Claude write songs as Fretline Song JSON, validate and edit them, ' +
     'read your practice stats, and open a song at a given section in the app. Songs are stored in the same library folder the app uses.',
   author: { name: 'Ville Jokinen', url: 'https://github.com/VilleJokinen' },
-  repository: { type: 'git', url: 'https://github.com/VilleJokinen/fretline' },
-  homepage: 'https://github.com/VilleJokinen/fretline',
+  repository: { type: 'git', url: 'https://github.com/onnihanski/fretline' },
+  homepage: 'https://github.com/onnihanski/fretline',
   icon: 'icon.png',
   server: {
     type: 'node',

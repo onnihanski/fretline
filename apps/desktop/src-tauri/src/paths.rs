@@ -4,9 +4,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub const IDENTIFIER: &str = "fi.villejokinen.fretline";
+pub const IDENTIFIER: &str = "io.github.onnihanski.fretline";
 
-/// `FRETLINE_HOME` if set and non-empty, else `<OS data dir>/fi.villejokinen.fretline`.
+/// `FRETLINE_HOME` if set and non-empty, else `<OS data dir>/io.github.onnihanski.fretline`.
 /// Must match `resolveDataDir()` in song-core and the MCP server.
 pub fn resolve_data_dir() -> PathBuf {
     match std::env::var_os("FRETLINE_HOME") {
