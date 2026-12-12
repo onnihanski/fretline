@@ -10,7 +10,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-export const REPO = 'VilleJokinen/fretline';
+export const REPO = 'onnihanski/fretline';
 
 export interface Installer {
   /** Updater target key, e.g. windows-x86_64-nsis. */

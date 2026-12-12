@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Fretline",
   "version": "0.9.0",
-  "identifier": "fi.villejokinen.fretline",
+  "identifier": "io.github.onnihanski.fretline",
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:5181",
@@ -57,7 +57,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM0QjNCMTc1REI0MEFBM0EKUldRNnFrRGJkYkd6Tko4N0hYSHhpQlBpcWpsbVFMV29SNGUxSURYYXdQTUhKcFk1SFk4L1A1STQK",
-      "endpoints": ["https://github.com/VilleJokinen/fretline/releases/latest/download/latest.json"],
+      "endpoints": ["https://github.com/onnihanski/fretline/releases/latest/download/latest.json"],
       "windows": {
         "installMode": "passive"
       }

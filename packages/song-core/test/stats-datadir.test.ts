@@ -6,13 +6,13 @@ import { aggregateStats, parseStatsLog, parseStatsSummary, planCompaction, type 
 test('resolveDataDir matches the Tauri rules', () => {
   expect(resolveDataDir({ env: { FRETLINE_HOME: 'X:/lib' }, platform: 'win32', home: 'H' })).toBe('X:/lib');
   expect(resolveDataDir({ env: { FRETLINE_HOME: '', APPDATA: 'C:/R' }, platform: 'win32', home: 'H' })).toBe(
-    join('C:/R', 'fi.villejokinen.fretline'),
+    join('C:/R', 'io.github.onnihanski.fretline'),
   );
   expect(resolveDataDir({ env: {}, platform: 'darwin', home: '/u' })).toBe(
-    join('/u', 'Library', 'Application Support', 'fi.villejokinen.fretline'),
+    join('/u', 'Library', 'Application Support', 'io.github.onnihanski.fretline'),
   );
-  expect(resolveDataDir({ env: { XDG_DATA_HOME: '/x' }, platform: 'linux', home: '/u' })).toBe(join('/x', 'fi.villejokinen.fretline'));
-  expect(resolveDataDir({ env: {}, platform: 'linux', home: '/u' })).toBe(join('/u', '.local', 'share', 'fi.villejokinen.fretline'));
+  expect(resolveDataDir({ env: { XDG_DATA_HOME: '/x' }, platform: 'linux', home: '/u' })).toBe(join('/x', 'io.github.onnihanski.fretline'));
+  expect(resolveDataDir({ env: {}, platform: 'linux', home: '/u' })).toBe(join('/u', '.local', 'share', 'io.github.onnihanski.fretline'));
 });
 
 test('parseStatsLog skips junk', () => {

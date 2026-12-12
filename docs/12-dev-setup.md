@@ -124,13 +124,15 @@ Not done yet: code signing (unsigned builds and server binaries trigger SmartScr
 
 Installed apps update themselves with the [Tauri updater](https://v2.tauri.app/plugin/updater/):
 
-- About 4 s after startup (Settings → Updates → "Check for updates at startup", on by default) the Rust shell fetches `https://github.com/VilleJokinen/fretline/releases/latest/download/latest.json`. A newer version shows a banner with the release's change lines: **Update and restart**, **Later**, or **Skip this version** (stored as `updates.skipVersion`; Settings → **Check now** still offers it).
+- About 4 s after startup (Settings → Updates → "Check for updates at startup", on by default) the Rust shell fetches `https://github.com/onnihanski/fretline/releases/latest/download/latest.json`. A newer version shows a banner with the release's change lines: **Update and restart**, **Later**, or **Skip this version** (stored as `updates.skipVersion`; Settings → **Check now** still offers it).
 - **Update and restart** ends the practice session (stats are flushed), downloads the update for the way the app was installed, checks its signature against `plugins.updater.pubkey` in `tauri.conf.json`, and installs it: on Windows the MSI or NSIS installer in passive mode (`windows-x86_64-msi` or `-nsis`, falling back to `windows-x86_64` = NSIS), on macOS the universal `.app.tar.gz` (`darwin-aarch64`, `darwin-x86_64`), on Linux the AppImage (`linux-x86_64-appimage`). The app then restarts. A `.deb` install (no `APPIMAGE` variable) reports that it can't update itself.
 - At the next start the app replaces an installed standalone MCP server from another version with its own ([05](05-mcp-server.md#claude-code)).
 - Debug builds never check or install updates.
 - `0.1.0` has no updater: users of it install the next version by hand once.
 
 The signing key pair was made with `tauri signer generate`. The public key is in `tauri.conf.json`; the private key and its password are kept offline by the maintainer and stored as the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Losing the private key means installed apps can't verify any later update: they would have to reinstall by hand once a new key ships. Never commit it.
+
+**This fork** (onnihanski/fretline) still carries the original's public key, so no update from this fork's feed can install until the fork has its own key: before its first release, run `tauri signer generate`, put the new public key in `tauri.conf.json`, and store the private key and password as this fork's `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets.
 
 ## Web version on GitHub Pages
 

@@ -146,7 +146,7 @@ Manual config (Settings → Claude → **Advanced**, after downloading the serve
 {
   "mcpServers": {
     "fretline": {
-      "command": "C:\\Users\\<you>\\AppData\\Local\\fi.villejokinen.fretline\\mcp\\fretline-mcp.exe",
+      "command": "C:\\Users\\<you>\\AppData\\Local\\io.github.onnihanski.fretline\\mcp\\fretline-mcp.exe",
       "args": []
     }
   }
@@ -155,10 +155,10 @@ Manual config (Settings → Claude → **Advanced**, after downloading the serve
 
 ### Claude Code
 
-**Download server** unpacks the binary to `<local app data>/fi.villejokinen.fretline/mcp/fretline-mcp(.exe)` (with a `version` file next to it), then Settings shows:
+**Download server** unpacks the binary to `<local app data>/io.github.onnihanski.fretline/mcp/fretline-mcp(.exe)` (with a `version` file next to it), then Settings shows:
 
 ```bash
-claude mcp add fretline -- "C:\Users\<you>\AppData\Local\fi.villejokinen.fretline\mcp\fretline-mcp.exe"
+claude mcp add fretline -- "C:\Users\<you>\AppData\Local\io.github.onnihanski.fretline\mcp\fretline-mcp.exe"
 ```
 
 The path stays the same across updates. After the app updates itself ([12](12-dev-setup.md#updates)), it replaces an installed server from another version with its own version's at startup, in the background; if that fails, Settings offers **Update server**. A copy Claude still has running is renamed to `fretline-mcp.exe.old` and replaced, and Claude picks up the new one when it next starts the server. The Claude Desktop extension is not updated this way: install it again from Settings. The binaries are unsigned, so Windows SmartScreen or antivirus may flag them until they are signed. On macOS and Linux the file is made executable (`0755`) after unpacking; downloads by the app are not quarantined, so Gatekeeper does not block them.
@@ -185,10 +185,10 @@ Implementation notes:
 Both the app and the server MUST resolve the same directory:
 
 1. `FRETLINE_HOME` env var, if set and non-empty.
-2. Otherwise the OS app-data dir for identifier `fi.villejokinen.fretline`:
-   - Windows: `%APPDATA%\fi.villejokinen.fretline`
-   - macOS: `~/Library/Application Support/fi.villejokinen.fretline`
-   - Linux: `$XDG_DATA_HOME/fi.villejokinen.fretline` (default `~/.local/share/…`)
+2. Otherwise the OS app-data dir for identifier `io.github.onnihanski.fretline`:
+   - Windows: `%APPDATA%\io.github.onnihanski.fretline`
+   - macOS: `~/Library/Application Support/io.github.onnihanski.fretline`
+   - Linux: `$XDG_DATA_HOME/io.github.onnihanski.fretline` (default `~/.local/share/…`)
 
 `song-core` exports `resolveDataDir()` so the logic exists exactly once. Tauri's `app_data_dir()` must be checked to return the same path in an integration test.
 
