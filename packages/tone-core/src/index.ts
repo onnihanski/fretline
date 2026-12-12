@@ -242,3 +242,5 @@ export function learnKnob(pedalId: TonePedalId, effectId: string, knob: string):
   const param = effect?.params.find((p) => p.name === knob);
   return effect && param ? explainKnob(learnData, effect, param) : null;
 }
+
+export * from './tones-file.ts';

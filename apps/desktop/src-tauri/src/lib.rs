@@ -17,6 +17,7 @@ mod share;
 mod soundfonts;
 mod stats;
 mod store;
+mod tones;
 mod transcribe;
 mod updater;
 
@@ -619,6 +620,16 @@ async fn share_bundle(
                 source: share::Source::Bytes(library::read(&root, &id)?),
             },
         ];
+        // Fork: the song's pedal tones travel with it (docs/pedal-tones).
+        if let Some(tones) = paths::song_dir(&root, &id)
+            .map(|d| d.join(tones::FILE))
+            .filter(|p| p.is_file())
+        {
+            entries.push(share::Entry {
+                name: tones::FILE.into(),
+                source: share::Source::File(tones),
+            });
+        }
         if let Some(takes) = takes_json.filter(|_| !files.is_empty()) {
             entries.push(share::Entry {
                 name: format!("recordings/{}", recordings::INDEX),

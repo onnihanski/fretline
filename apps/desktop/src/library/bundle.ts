@@ -6,6 +6,7 @@
  *   song.json | source.<ext>  the song file exactly as stored in the library
  *   recordings/takes.json     (optional) the takes index, offsets included
  *   recordings/<take>.wav     (optional) the audio of every take in takes.json
+ *   tones.json                (optional, fork) the song's pedal tones (docs/pedal-tones)
  *
  * Reading is defensive: only the names above are ever read, nothing is written
  * to disk by path, a path that tries to leave the folder rejects the bundle,
@@ -46,6 +47,8 @@ export interface BundleContent {
   takes: TakesFile | null;
   /** Take file name → WAV bytes, for every take in `takes`. */
   audio: Map<string, Uint8Array>;
+  /** Fork: the song's tones.json text, or null/absent for none. */
+  tones?: string | null;
 }
 
 /** A file to import that is read in pieces (a `File`, or a path the OS opened). */
@@ -112,6 +115,7 @@ export function buildBundle(c: BundleContent, now = new Date()): Uint8Array {
     entries.push({ name: 'recordings/takes.json', data: enc.encode(serializeTakes(c.takes)) });
     for (const f of files) entries.push({ name: `recordings/${f}`, data: c.audio.get(f)! });
   }
+  if (c.tones) entries.push({ name: 'tones.json', data: enc.encode(c.tones) });
   return writeZip(entries, now);
 }
 
@@ -140,6 +144,8 @@ export interface OpenedBundle {
   files: string[];
   /** Read one take's WAV (checked). Only this one is held in memory; the caller drops it after use. */
   readAudio(file: string): Promise<Uint8Array>;
+  /** Fork: the bundle's tones.json text (unchecked; SongTones.importBundleText reads it), or null. */
+  tones: string | null;
 }
 
 /**
@@ -189,9 +195,13 @@ export async function openBundle(input: Uint8Array | ByteSource): Promise<Opened
     tags: Array.isArray(meta.tags) ? meta.tags.filter((t): t is string => typeof t === 'string').slice(0, 50) : undefined,
   };
 
+  // Fork: pedal tones, a small JSON file.
+  const tonesEntry = byName.get('tones.json');
+  const tones = tonesEntry ? new TextDecoder().decode(await tonesEntry.read(MiB)) : null;
+
   // Takes: only files takes.json names are read; anything else in recordings/ is ignored.
   const index = byName.get('recordings/takes.json');
-  if (!index) return { song, takes: null, files: [], readAudio: () => Promise.reject(new Error('the bundle has no takes')) };
+  if (!index) return { song, takes: null, files: [], tones, readAudio: () => Promise.reject(new Error('the bundle has no takes')) };
   const takes = parseTakes(new TextDecoder().decode(await index.read(4 * MiB)));
   const files = takeFiles(takes);
   if (files.length > LIMITS.takes) throw new Error(`too many takes in the bundle (${files.length})`);
@@ -201,6 +211,7 @@ export async function openBundle(input: Uint8Array | ByteSource): Promise<Opened
     song,
     takes: files.length ? takes : null,
     files,
+    tones,
     async readAudio(f) {
       const e = files.includes(f) ? byName.get(`recordings/${f}`) : undefined;
       if (!e) throw new Error(`the audio of a take (${f}) is missing from the bundle`);
@@ -216,7 +227,7 @@ export async function readBundle(input: Uint8Array | ByteSource): Promise<Bundle
   const b = await openBundle(input);
   const audio = new Map<string, Uint8Array>();
   for (const f of b.files) audio.set(f, await b.readAudio(f));
-  return { song: b.song, takes: b.takes, audio };
+  return { song: b.song, takes: b.takes, audio, tones: b.tones };
 }
 
 /** File name for the import check and the library: the title with the song file's extension. */
