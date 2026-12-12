@@ -1,0 +1,60 @@
+# Pedal tones (fork plan)
+
+Fork-only feature of [onnihanski/fretline](https://github.com/onnihanski/fretline): every song gets
+tones for a Zoom **B2 FOUR** (bass) or **G2 FOUR / G2X FOUR** (guitar), made by
+[BassFXGen](https://github.com/onnihanski/BassFXGen)'s generator, and the pedal can follow the song
+while it plays.
+
+Approved by Onni on 2026-12-12 with all recommended answers below. Visual plan with mock screens:
+https://claude.ai/artifact/FF83E4zsfiE3nKmtqbwvJp (private to the owner). Design decision record:
+[ADR fork-0001](../adr/fork-0001-bassfxgen-integration.md).
+
+## Decisions (2026-12-12)
+
+| Question | Decision |
+|---|---|
+| Keep a fork or contribute upstream? | Keep the fork. Offer the feature to Ville later, once phase 1 works (he plays a G2X FOUR). |
+| Name | Keep "Fretline" with a fork note, own app id `io.github.onnihanski.fretline`. |
+| Where tones live | A sidecar `library/<id>/tones.json`, not `song.json` (upstream's strict schema rejects unknown fields, and imports have no song.json). |
+| BassFXGen code | Copied unchanged into `vendor/bassfxgen/` with a SHA-256 check, like BassPractice. Move it into a shared package only if copies drift. |
+| USB MIDI in the desktop app | Add the `midir` crate in phase 3 (WebKit webviews have no Web MIDI). |
+| First pedal for hardware work | B2 FOUR (read and send already checked on Onni's pedal). G2 after a G2 MIDI log. |
+
+## Phases and PRs
+
+Status: `[x]` merged, `[~]` open PR, `[ ]` not started.
+
+**Phase 0: fork setup**
+- [~] 0.1 Fork identity: app id, updater and MCP download feed, release scripts, README note, NOTICE.md.
+- [~] 0.2 CLAUDE.md, this plan, ADR fork-0001.
+
+**Phase 1: tones without a pedal**
+- [ ] 1.1 Vendor msplus-kit (tag) and BassFXGen modules unchanged + SHA test + copy script; `packages/tone-core` typed wrapper; same seed gives the same recipe as BassFXGen's golden fixture. (New vendored code, no npm packages.)
+- [ ] 1.2 `tones.json` sidecar: schema, read/write (Rust shell and browser storage), in `.fretline` share bundles, history.
+- [ ] 1.3 Tone panel: Generate, Vary, Describe, slot locks, knob editing on real steps, Why it works, Learn, Copy as text, Open in BassFXGen.
+- [ ] 1.4 Section bar tone chips, per-section tones, stage view tone card, Ctrl+K commands, shortcut.
+- [ ] 1.5 MCP: `get_tone_spec`, `suggest_tone`, `set_tones`; prompts gain a tone step; fork's first release (server download comes from the fork).
+
+**Phase 2: hear it**
+- [ ] 2.1 Recipe sketch on synth tracks: BassFXGen's preview plan on SpessaSynth's per-track outputs (only with that engine on), labelled a sketch.
+- [ ] 2.2 BassFXGen favourites in the tone picker (browser build, same origin, read only); BassFXGen backup import (desktop).
+
+**Phase 3: the pedal** (needs Onni's pedal logs)
+- [ ] 3.1 `midir` bridge in Rust as an msplus-kit transport; Web MIDI in the browser build; Settings → Pedal: connect, identify, back up all, MIDI log.
+- [ ] 3.2 Audition on a user-chosen scratch patch; live edits send only what changed.
+- [ ] 3.3 Tone follows the song (section follower with lead time, loop and trainer aware); `send_tone` MCP tool with an in-app confirm.
+- [ ] 3.4 Save to empty slots, link a song to a slot, load a song list into consecutive empty slots.
+- [ ] 3.5 G2 FOUR MIDI map, added to msplus-kit first, then copied in.
+
+**Phase 4: takes and practice**
+- [ ] 4.1 Takes store their tone; tone chip in the Record panel; A/B at matched loudness with blind mode.
+- [ ] 4.2 Clean patch for transcription; Match tone from a take or file.
+- [ ] 4.3 Practice stats per tone; `tone_lesson` prompt.
+- [ ] 4.4 Optional: import BassPractice exercises as songs with their tones.
+
+## Safety rules for the pedal
+
+From msplus-kit and BassFXGen, unchanged: back up all patches first; write only to the scratch patch
+the user picked and to slots a same-session backup found empty; read a slot before writing (still
+empty) and after (same bytes). AUTO SAVE is on by default on the pedal, so sending to the current
+patch overwrites it. Slot writes are not yet tested on a real pedal.

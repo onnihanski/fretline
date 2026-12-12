@@ -24,6 +24,7 @@
 | 20 | [Tab editor usability review](20-tab-editor-usability.md) | How intuitive the editor is vs Guitar Pro, MuseScore, Soundslice, Songsterr; ranked fixes and mockups |
 | 21 | [Automatic harmony writing (research)](21-harmony-writing.md) | Harmony lines vs backing parts, what's deterministic vs Claude, inputs needed, other tools, ranked plan |
 | 22 | [Shared projects (plan)](22-shared-projects.md) | A band (and Claude) editing the same songs Google-Docs style: keyed song model, server-ordered ops, Cloudflare sync server, undo/history, costs, privacy, milestones L0–L5 |
+| fork | [Pedal tones (fork plan)](pedal-tones/README.md) | This fork's Zoom B2 FOUR / G2 FOUR tones from BassFXGen: decisions, phases, PR status, pedal safety |
 | – | [Setup guide](setup-guide.md) | Step-by-step: Claude Desktop, MCP extension, better sounds |
 | — | [ADRs](adr/) | Architecture decision records |
 

@@ -11,7 +11,7 @@ The fork, including every change made in it, is distributed under the same licen
 - The in-app updater, the release scripts and the MCP server download use this fork's releases
   (`github.com/onnihanski/fretline`). The optional sound pack and transcription model are still
   downloaded from the original repository's public release files.
-- Pedal tones for Zoom MultiStomp-family pedals (planned).
+- Pedal tones for Zoom MultiStomp-family pedals (planned, see `docs/pedal-tones/README.md`).
 
 ## Third-party code that the pedal-tone work will include
 
