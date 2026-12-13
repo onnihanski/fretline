@@ -1,6 +1,7 @@
 //! Key/value persistence for the UI: `settings` → settings.json,
-//! `view.<id>` → library/<id>/view.json for library songs, anything else →
-//! state/<key>.json. All writes are atomic.
+//! `view.<id>` → library/<id>/view.json for library songs, `tones.<id>` → library/<id>/tones.json
+//! (fork: pedal tones, with history in crate::tones), anything else → state/<key>.json. All writes
+//! are atomic.
 
 use crate::fsutil::atomic_write;
 use crate::paths::song_dir;
@@ -29,6 +30,11 @@ pub fn path_for(root: &Path, key: &str) -> PathBuf {
             return dir.join("view.json");
         }
     }
+    if let Some(id) = key.strip_prefix("tones.") {
+        if let Some(dir) = song_dir(root, id).filter(|d| d.is_dir()) {
+            return dir.join(crate::tones::FILE);
+        }
+    }
     root.join("state").join(format!("{}.json", sanitize(key)))
 }
 
@@ -37,8 +43,12 @@ pub fn get(root: &Path, key: &str) -> Option<Value> {
 }
 
 pub fn set(root: &Path, key: &str, value: &Value) -> Result<(), String> {
+    let path = path_for(root, key);
+    if key.starts_with("tones.") && path.file_name().is_some_and(|n| n == crate::tones::FILE) {
+        return crate::tones::write(path.parent().unwrap(), value);
+    }
     let bytes = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
-    atomic_write(&path_for(root, key), &bytes).map_err(|e| e.to_string())
+    atomic_write(&path, &bytes).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -58,6 +68,18 @@ mod tests {
             path_for(&root, "view.SONG1"),
             root.join("library/SONG1/view.json")
         );
+        assert_eq!(
+            path_for(&root, "tones.SONG1"),
+            root.join("library/SONG1/tones.json")
+        );
+        assert_eq!(
+            path_for(&root, "tones.builtin:riff"),
+            root.join("state/tones.builtin_riff.json")
+        );
+        set(&root, "tones.SONG1", &json!({ "revision": 1 })).unwrap();
+        set(&root, "tones.SONG1", &json!({ "revision": 2 })).unwrap();
+        assert_eq!(get(&root, "tones.SONG1").unwrap()["revision"], 2);
+        assert!(root.join("library/SONG1/tones-history/1.json").is_file());
         assert_eq!(
             path_for(&root, "view.builtin:riff"),
             root.join("state/view.builtin_riff.json")

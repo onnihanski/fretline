@@ -47,6 +47,7 @@ import { editCommandFor, type EditCommand } from './editor/keys.ts';
 import type { EditRun } from './editor/help.ts';
 import type { RemovedNote } from './editor/removed.ts';
 import { checkImport } from './library/importCheck.ts';
+import { SongTones } from './tone/songTones.ts';
 import {
   buildBundle,
   bundleFileName,
@@ -1244,6 +1245,8 @@ export class App {
     if (!check.ok) throw new Error(check.reason);
     let entry = await this.library.add(name, b.song.bytes);
     this.markOwnWrite(entry.id);
+    // Fork: the song's pedal tones, when the bundle has them (docs/pedal-tones).
+    for (const p of await this.songTones.importBundleText(entry.id, b.tones)) console.warn(`tones of ${entry.title}: ${p}`);
     // Song JSON keeps its title in the file; other formats take the bundle's (the sharer may have renamed it).
     if (entry.format !== 'json' && (b.song.title !== entry.title || b.song.artist)) {
       await this.library.rename(entry.id, b.song.title, b.song.artist);
@@ -1394,7 +1397,8 @@ export class App {
               if (wav) audio.set(t.file, wav);
               else takes = removeTake(takes, key, t.id).file;
             }
-        const bundle = buildBundle({ song: { ...meta, bytes }, takes: takes && audio.size ? takes : null, audio });
+        const tones = await this.songTones.bundleText(entry.id); // fork: pedal tones
+        const bundle = buildBundle({ song: { ...meta, bytes }, takes: takes && audio.size ? takes : null, audio, tones });
         where = await this.library.saveBundle!(bundleFileName(entry.title), bundle, this.settings.recording.exportFolder);
         count = audio.size;
       }
@@ -2132,6 +2136,12 @@ export class App {
       this.player.setMetronome(this.settings.practice.metronome, this.settings.audio.metronomeVolume);
       this.applyMixer();
     }
+  }
+
+  /** Fork: each song's pedal tones (tones.json, docs/pedal-tones). */
+  private songTonesStore: SongTones | null = null;
+  get songTones(): SongTones {
+    return (this.songTonesStore ??= new SongTones(this.store));
   }
 
   private viewState(): ViewState {

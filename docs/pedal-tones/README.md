@@ -29,8 +29,8 @@ Status: `[x]` merged, `[~]` open PR, `[ ]` not started.
 - [x] 0.2 CLAUDE.md, this plan, ADR fork-0001.
 
 **Phase 1: tones without a pedal**
-- [~] 1.1 Vendor BassFXGen's modules unchanged (with its own msplus-kit copy) + SHA test + copy script; `packages/tone-core` typed wrapper; same seed gives the same recipe as BassFXGen's golden fixture.
-- [ ] 1.2 `tones.json` sidecar: schema, read/write (Rust shell and browser storage), in `.fretline` share bundles, history.
+- [x] 1.1 Vendor BassFXGen's modules unchanged (with its own msplus-kit copy) + SHA test + copy script; `packages/tone-core` typed wrapper; same seed gives the same recipe as BassFXGen's golden fixture.
+- [~] 1.2 `tones.json` sidecar: format and edits in tone-core, read/write (Rust shell and browser storage), in `.fretline` share bundles, history. ADR fork-0002.
 - [ ] 1.3 Tone panel: Generate, Vary, Describe, slot locks, knob editing on real steps, Why it works, Learn, Copy as text, Open in BassFXGen.
 - [ ] 1.4 Section bar tone chips, per-section tones, stage view tone card, Ctrl+K commands, shortcut.
 - [ ] 1.5 MCP: `get_tone_spec`, `suggest_tone`, `set_tones`; prompts gain a tone step; fork's first release (server download comes from the fork).
@@ -68,6 +68,22 @@ Status: `[x]` merged, `[~]` open PR, `[ ]` not started.
   (with locked slots), `describeTone`, `checkTone`, `toneToLink` / `toneFromLink`,
   `bassFxGenUrl`, `toneToText`, `explainTone`, `learnEffect` / `learnKnob`. Pure, like
   `song-core`. `test/golden.test.ts` proves the same seed gives the same recipe as BassFXGen.
+
+## tones.json
+
+Format, keys and limits: [ADR fork-0002](../adr/fork-0002-tones-file.md) and the header of
+`packages/tone-core/src/tones-file.ts`. In the app, `apps/desktop/src/tone/songTones.ts` reads and
+writes it through the key/value store as `tones.<songId>`:
+
+- Desktop: the Rust store routes that key to `library/<id>/tones.json` (`src-tauri/src/tones.rs`)
+  and copies the file it replaces to `library/<id>/tones-history/<revision>.json`, keeping 20.
+  The song's own `history/` is not touched. Deleting a song moves its folder to the trash, tones
+  included.
+- Browser build: localStorage key `fretline.tones.<songId>`.
+- Share bundles carry it as `tones.json` (the desktop shell adds the file itself; the browser build
+  passes the stored text). Import keeps what can be read and logs the rest; a broken file never
+  blocks an import.
+- tone-core loads on first use, so the app's startup bundle grows by about 1 kB.
 
 ## Safety rules for the pedal
 

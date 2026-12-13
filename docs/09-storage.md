@@ -12,6 +12,7 @@ Everything lives in one data directory (resolution rules in [05](05-mcp-server.m
 │  │  ├─ source.gp             # original import file (imports)
 │  │  ├─ meta.json             # imports only: title, tags, etc.
 │  │  ├─ view.json             # per-song UI state: zoom, view, mixer, last loop
+│  │  ├─ tones.json            # fork: pedal tones (docs/pedal-tones); tones-history/ keeps 20
 │  │  ├─ recordings/           # recorded takes: takes.json + <take id>.wav (docs/16)
 │  │  └─ history/
 │  │     ├─ 1.json             # previous revisions (JSON songs), keep last 20
@@ -142,6 +143,7 @@ A song is shared as one `.fretline` file (Library → ⇪ on a song → Share). 
 | `song.json` or `source.<ext>` | The song file exactly as stored in the library (GP, MusicXML and alphaTex keep their original bytes). |
 | `recordings/takes.json` | Optional: the takes index (offsets, active take per track, docs/16) of the takes ticked in the Share dialog. A track whose active take is left out falls back to the synth. |
 | `recordings/<take>.wav` | The audio of every take `takes.json` names. |
+| `tones.json` | Fork only: the song's pedal tones, when it has some ([pedal tones](pedal-tones/README.md)). Older Fretline ignores it. |
 
 The app writes it to the export folder (Settings → General → Exports, default `Downloads/Fretline`) as `<title>.fretline`, adding ` (2)` rather than replacing a file; the browser build downloads it. Entries are stored, not deflated: WAV barely compresses and the song file is small.
 
