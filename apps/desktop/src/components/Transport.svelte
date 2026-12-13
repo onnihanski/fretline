@@ -188,6 +188,19 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" /></svg>
         </button>
       {/if}
+      <!-- fork: pedal tones -->
+      <button
+        class="icon"
+        class:on={app.tone.open}
+        aria-pressed={app.tone.open}
+        onclick={() => app.toggleTonePanel()}
+        title={tip('Pedal tone', 'tonePanel')}
+        aria-label="Pedal tone"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"
+          ><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm5 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm0 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm-3 8v2h6v-2z" /></svg
+        >
+      </button>
     </div>
     <div class="sep"></div>
 

@@ -7,6 +7,7 @@
   import type { SoundFontBackend } from './player/soundfonts.ts';
   import type { RecorderBackend } from './recording/backend.ts';
   import RecordPanel from './components/RecordPanel.svelte';
+  import ToneSidePanel from './tone/ToneSidePanel.svelte';
   import Library from './components/Library.svelte';
   import Highway from './components/Highway.svelte';
   import Fretboard from './components/Fretboard.svelte';
@@ -77,6 +78,7 @@
   });
   // On a wide window the Record panel is a column of its own, so the score narrows instead of being covered.
   const recShown = $derived(!!app.rec?.open && !app.practiceMode);
+  const toneShown = $derived(app.tone.open && !recShown && !app.practiceMode); // fork: pedal tones
   const showLibrary = $derived(!app.practiceMode && (narrow ? peek : app.settings.display.showLibrary));
   function toggleLibrary() {
     if (narrow) peek = !peek;
@@ -124,7 +126,7 @@
   class:narrow
   class:phone
   class:practice={app.practiceMode}
-  class:rec-open={recShown && !narrow}
+  class:rec-open={(recShown || toneShown) && !narrow}
 >
   {#if !app.practiceMode}
     <TopBar {app} {phone} libraryShown={showLibrary} onToggleLibrary={toggleLibrary} onMore={() => (menuOpen = true)} />
@@ -188,6 +190,9 @@
   </main>
   {#if recShown && app.rec}
     <RecordPanel {app} rec={app.rec} />
+  {/if}
+  {#if toneShown}
+    <ToneSidePanel {app} tone={app.tone} />
   {/if}
   <Transport {app} />
 </div>

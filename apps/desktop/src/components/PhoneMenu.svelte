@@ -89,6 +89,8 @@
           <span>Record takes</span>{#if app.rec.status === 'recording'}<span class="state live">Recording</span>{/if}
         </button>
       {/if}
+      <!-- fork: pedal tones -->
+      <button class="item" onclick={() => go(() => app.toggleTonePanel())}><span>Pedal tone</span></button>
       <button class="item" onclick={() => go(() => app.togglePracticeMode())}><span>Practice mode</span></button>
       <button class="item" onclick={() => go(() => (app.settingsOpen = true))}><span>Settings</span></button>
       {#if app.settings.display.tabEditor}

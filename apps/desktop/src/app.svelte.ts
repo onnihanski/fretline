@@ -48,6 +48,7 @@ import type { EditRun } from './editor/help.ts';
 import type { RemovedNote } from './editor/removed.ts';
 import { checkImport } from './library/importCheck.ts';
 import { SongTones } from './tone/songTones.ts';
+import { ToneSession } from './tone/toneSession.svelte.ts';
 import {
   buildBundle,
   bundleFileName,
@@ -2143,6 +2144,13 @@ export class App {
   get songTones(): SongTones {
     return (this.songTonesStore ??= new SongTones(this.store));
   }
+  /** Fork: the Tone panel's state (phase 1.3). */
+  readonly tone = new ToneSession(this);
+  toggleTonePanel(): void {
+    const open = !this.tone.open;
+    if (open) void this.rec?.setOpen(false); // they share the column
+    void this.tone.setOpen(open);
+  }
 
   private viewState(): ViewState {
     const id = this.current?.id;
@@ -2306,6 +2314,8 @@ export class App {
         return;
       case 'recordPanel':
         return this.toggleRecordPanel();
+      case 'tonePanel':
+        return this.toggleTonePanel();
       case 'record':
         if (!this.rec) return this.notify('Recording needs the desktop app.');
         // Shift+R stops a recording even with the panel hidden.
@@ -2337,6 +2347,7 @@ export class App {
     if (!rec) return this.notify('Recording needs the desktop app.');
     const open = !rec.open;
     if (open) this.statsOpen = false;
+    if (open) void this.tone.setOpen(false); // fork: the Tone panel shares the column
     void rec.setOpen(open);
   }
 

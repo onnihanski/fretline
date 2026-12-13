@@ -5,13 +5,20 @@ import {
   explainTone,
   GAIN_CAP,
   generateTone,
+  knobValueLine,
+  knobValues,
+  LEARN_SOURCES,
+  learnEffect,
   learnKnob,
+  lockSlot,
   pedalData,
   pedalForTrackKind,
   randomTone,
+  setKnob,
   toneFromLink,
   toneToLink,
   toneToText,
+  varyTone,
   type Recipe,
 } from '../src/index.ts';
 
@@ -76,4 +83,40 @@ test('text, explanation and learn texts', () => {
   const slot = recipe.slots[0]!;
   const knob = Object.keys(slot.values)[0]!;
   expect(learnKnob('b2four', slot.effectId, knob)).not.toBeNull();
+});
+
+test('vary keeps locked slots and stays on the pedal', () => {
+  const start = lockSlot(generateTone({ pedal: 'b2four', seed: 8, genre: 'rock' }), 0, true);
+  for (const distance of ['nudge', 'vary', 'shake'] as const) {
+    const near = varyTone({ recipe: start, seed: 21, distance });
+    expect(near.slots[0]).toEqual(start.slots[0]!);
+    expect(checkTone(near)).toEqual([]);
+  }
+});
+
+test('setKnob snaps to real steps, keeps delay MODE in step and marks the tone edited', () => {
+  const recipe: Recipe = {
+    pedal: 'b2four',
+    seed: 1,
+    slots: [{ effectId: 'delay', name: 'DELAY', category: 'DELAY', values: { TIME: 300, MODE: 'SHORT', REPEAT: 30, MIX: 30 } }],
+  };
+  const long = setKnob(recipe, 0, 'TIME', 1234);
+  expect(long.slots[0]!.values).toMatchObject({ TIME: 1230, MODE: 'LONG' });
+  expect(long.edited).toBe(true);
+  expect(recipe.slots[0]!.values.TIME).toBe(300);
+  expect(setKnob(recipe, 0, 'MIX', 250).slots[0]!.values.MIX).toBe(100);
+  expect(() => setKnob(recipe, 0, 'MODE', 'MEDIUM')).toThrow("can't be");
+  expect(() => setKnob(recipe, 3, 'MIX', 1)).toThrow('no knob');
+  expect(knobValues('b2four', 'delay', 'MODE')).toEqual(['SHORT', 'LONG']);
+  expect(knobValues('b2four', 'delay', 'TIME', { MODE: 'LONG' })[0]).toBe(600);
+});
+
+test('learn texts carry their source, and knob values read in words', () => {
+  const effect = pedalData('b2four').effects[0]!;
+  const help = learnEffect('b2four', effect.id);
+  expect(help?.text).toBeTruthy();
+  expect(LEARN_SOURCES[help!.source]).toBeTruthy();
+  expect(knobValueLine('b2four', 'delay', 'MIX', 5)).toMatch(/^5 of 0–100: very low\./);
+  expect(knobValueLine('b2four', 'delay', 'MODE', 'LONG')).toBeNull();
+  expect(knobValueLine('b2four', 'nope', 'MIX', 5)).toBeNull();
 });

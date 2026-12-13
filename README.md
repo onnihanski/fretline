@@ -3,6 +3,7 @@
 > **This is Onni Hanski's fork of [Fretline](https://github.com/VilleJokinen/fretline) by Ville Jokinen.**
 > It adds pedal tones for the Zoom B2 FOUR (bass) and G2 FOUR (guitar), made by
 > [BassFXGen](https://github.com/onnihanski/BassFXGen) (work in progress, plan in [docs/pedal-tones](docs/pedal-tones/README.md)).
+> **Shift+T** opens the Tone panel: make, edit and save a pedal tone for a track of the song.
 > It installs and stores its data separately from the original app (app id `io.github.onnihanski.fretline`)
 > and updates only from this fork's releases. The fork has no releases yet: until it does, use the
 > original app's installers below, or build from source. Unofficial: not made or supported by Zoom
