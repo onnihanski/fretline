@@ -7,10 +7,18 @@
  * The same pedal, inputs and seed always give the same recipe as BassFXGen, so a tone made here
  * opens in BassFXGen (and the other way round) as the same patch.
  */
-import { generateFromStyle, generateRandom, GAIN_CAP, recipeToText } from '../../../vendor/bassfxgen/js/generator.js';
+import {
+  generateFromStyle,
+  generateNear,
+  generateRandom,
+  GAIN_CAP,
+  NEAR_DISTANCES,
+  recipeToText,
+} from '../../../vendor/bassfxgen/js/generator.js';
+import { gridOf, linkValues, snapToGrid } from '../../../vendor/bassfxgen/js/param-grid.js';
 import { recipeFromDescription } from '../../../vendor/bassfxgen/js/describe.js';
 import { explainRecipe } from '../../../vendor/bassfxgen/js/explain.js';
-import { explainEffect, explainKnob } from '../../../vendor/bassfxgen/js/learn.js';
+import { describeValue, explainEffect, explainKnob, SOURCE_LABELS } from '../../../vendor/bassfxgen/js/learn.js';
 import { PEDALS } from '../../../vendor/bassfxgen/js/pedals.js';
 import { validateChain } from '../../../vendor/bassfxgen/js/rules.js';
 import { encodeRecipe, decodeRecipe, linkPedalId } from '../../../vendor/bassfxgen/js/link-codec.js';
@@ -35,6 +43,8 @@ export interface Param {
   max?: number;
   decimals?: number;
   values?: string[];
+  /** Real steps that depend on another knob (delay TIME follows MODE). */
+  stepsByMode?: { param: string } & Record<string, unknown>;
 }
 
 export interface Effect {
@@ -161,6 +171,72 @@ export function randomTone(options: CommonOptions & { pedal: TonePedalId; seed: 
   }) as Recipe;
 }
 
+/** How far Vary moves from the tone it starts from (BassFXGen's "More like this"). */
+export type VaryDistance = keyof typeof NEAR_DISTANCES;
+
+/**
+ * Vary: a tone close to `recipe`. Locked slots stay as they are; other slots may swap for an
+ * effect of the same category and their knobs move a little ('nudge'), more ('vary') or a lot
+ * ('shake').
+ */
+export function varyTone(options: CommonOptions & { recipe: Recipe; seed: number; distance?: VaryDistance }): Recipe {
+  const { pedal, effects } = pedalData(options.recipe.pedal);
+  return generateNear(effects, options.recipe, options.seed, {
+    pedal,
+    distance: NEAR_DISTANCES[options.distance ?? 'vary'],
+    installedAddons: options.installedAddons,
+  }) as Recipe;
+}
+
+// The vendored grid helpers are plain JS with `= null` defaults, so TypeScript infers `null`.
+type KnobValues = Record<string, number | string>;
+const grid = gridOf as (param: unknown, values?: KnobValues | null) => readonly number[];
+const snap = snapToGrid as (param: unknown, value: number, values?: KnobValues | null) => number;
+const link = linkValues as (effect: unknown, values: KnobValues, changed?: string | null) => KnobValues;
+
+/** The values a knob can really take on the pedal, smallest first (lists: their values). */
+export function knobValues(
+  pedalId: TonePedalId,
+  effectId: string,
+  knob: string,
+  values: Slot['values'] = {},
+): readonly (number | string)[] {
+  const param = pedalData(pedalId)
+    .effectsById.get(effectId)
+    ?.params.find((p) => p.name === knob);
+  if (!param) return [];
+  return param.type === 'list' ? (param.values ?? []) : grid(param, values);
+}
+
+/**
+ * Sets one knob by hand: snaps a number to the knob's real steps, keeps linked knobs in step
+ * (delay TIME and MODE) and marks the recipe edited, so its link no longer claims a seed.
+ * Returns a new recipe; throws a RangeError for an unknown slot, knob or list value.
+ */
+export function setKnob(recipe: Recipe, slotIndex: number, knob: string, value: number | string): Recipe {
+  const slot = recipe.slots[slotIndex];
+  const effect = slot && pedalData(recipe.pedal).effectsById.get(slot.effectId);
+  const param = effect?.params.find((p) => p.name === knob);
+  if (!slot || !effect || !param) throw new RangeError(`no knob ${knob} in slot ${slotIndex + 1}`);
+  let next: number | string = value;
+  if (param.type === 'list') {
+    if (!param.values?.includes(String(value))) throw new RangeError(`${knob} can't be ${value}`);
+  } else {
+    const n = Number(value);
+    if (!Number.isFinite(n)) throw new RangeError(`${knob} needs a number`);
+    // A mode-linked knob (delay TIME) snaps against every mode's steps; linkValues then picks the mode.
+    next = snap(param, Math.min(param.max!, Math.max(param.min!, n)), param.stepsByMode ? null : slot.values);
+  }
+  const values = link(effect, { ...slot.values, [knob]: next }, knob);
+  const slots = recipe.slots.map((s, i) => (i === slotIndex ? { ...s, values } : s));
+  return { ...recipe, slots, edited: true };
+}
+
+/** Locks or unlocks a slot, so Random and Vary keep it. */
+export function lockSlot(recipe: Recipe, slotIndex: number, locked: boolean): Recipe {
+  return { ...recipe, slots: recipe.slots.map((s, i) => (i === slotIndex ? { ...s, locked } : s)) };
+}
+
 export interface DescribedTone {
   recipe: Recipe;
   /** Notes for the user, e.g. an asked-for effect the pedal doesn't have. */
@@ -231,16 +307,39 @@ export function explainTone(recipe: Recipe): Explanation {
   return explainRecipe(recipe, { effectsById, pedal, styles, learn: learnData }) as Explanation;
 }
 
-/** Learn texts: what an effect does, and what one of its knobs does. */
-export function learnEffect(pedalId: TonePedalId, effectId: string): unknown {
-  const effect = pedalData(pedalId).effectsById.get(effectId);
-  return effect ? explainEffect(learnData, effect) : null;
+/** A Learn text from BassFXGen's learn.json (meanings paraphrased, never copied from Zoom). */
+export interface LearnText {
+  text: string;
+  /** zoom (Zoom's Effects List, in BassFXGen's words), general, or guess. */
+  source: 'zoom' | 'general' | 'guess';
+  /** Effects: the category's text, or null. */
+  category?: string | null;
+  /** Range knobs: hints for the low and high side. */
+  low?: string;
+  high?: string;
 }
 
-export function learnKnob(pedalId: TonePedalId, effectId: string, knob: string): unknown {
+/** What a Learn text's source means, as BassFXGen shows it under the text. */
+export const LEARN_SOURCES = SOURCE_LABELS as Record<LearnText['source'], string>;
+
+/** Learn texts: what an effect does, and what one of its knobs does. */
+export function learnEffect(pedalId: TonePedalId, effectId: string): LearnText | null {
+  const effect = pedalData(pedalId).effectsById.get(effectId);
+  return effect ? (explainEffect(learnData, effect) as LearnText | null) : null;
+}
+
+export function learnKnob(pedalId: TonePedalId, effectId: string, knob: string): LearnText | null {
   const effect = pedalData(pedalId).effectsById.get(effectId);
   const param = effect?.params.find((p) => p.name === knob);
-  return effect && param ? explainKnob(learnData, effect, param) : null;
+  return effect && param ? (explainKnob(learnData, effect, param) as LearnText | null) : null;
+}
+
+/** Where a knob's value sits, in words ("18 of 0–100: low. Clean or slightly warm."), or null. */
+export function knobValueLine(pedalId: TonePedalId, effectId: string, knob: string, value: number | string): string | null {
+  const effect = pedalData(pedalId).effectsById.get(effectId);
+  const param = effect?.params.find((p) => p.name === knob);
+  if (!effect || !param) return null;
+  return describeValue(explainKnob(learnData, effect, param), param, value) as string | null;
 }
 
 export * from './tones-file.ts';

@@ -30,8 +30,8 @@ Status: `[x]` merged, `[~]` open PR, `[ ]` not started.
 
 **Phase 1: tones without a pedal**
 - [x] 1.1 Vendor BassFXGen's modules unchanged (with its own msplus-kit copy) + SHA test + copy script; `packages/tone-core` typed wrapper; same seed gives the same recipe as BassFXGen's golden fixture.
-- [~] 1.2 `tones.json` sidecar: format and edits in tone-core, read/write (Rust shell and browser storage), in `.fretline` share bundles, history. ADR fork-0002.
-- [ ] 1.3 Tone panel: Generate, Vary, Describe, slot locks, knob editing on real steps, Why it works, Learn, Copy as text, Open in BassFXGen.
+- [x] 1.2 `tones.json` sidecar: format and edits in tone-core, read/write (Rust shell and browser storage), in `.fretline` share bundles, history. ADR fork-0002.
+- [~] 1.3 Tone panel: Generate, Vary, Describe, slot locks, knob editing on real steps, Why it works, Learn, Copy as text, Open in BassFXGen.
 - [ ] 1.4 Section bar tone chips, per-section tones, stage view tone card, Ctrl+K commands, shortcut.
 - [ ] 1.5 MCP: `get_tone_spec`, `suggest_tone`, `set_tones`; prompts gain a tone step; fork's first release (server download comes from the fork).
 
@@ -66,7 +66,9 @@ Status: `[x]` merged, `[~]` open PR, `[ ]` not started.
 - `packages/tone-core` (`@fretline/tone-core`) is the only thing the app and the MCP server
   import: `pedalData`, `styleOptions`, `pedalForTrackKind`, `generateTone` (style), `randomTone`
   (with locked slots), `describeTone`, `checkTone`, `toneToLink` / `toneFromLink`,
-  `bassFxGenUrl`, `toneToText`, `explainTone`, `learnEffect` / `learnKnob`. Pure, like
+  `bassFxGenUrl`, `toneToText`, `explainTone`, `learnEffect` / `learnKnob` / `knobValueLine`,
+  and for editing `varyTone` (BassFXGen's "More like this"), `knobValues` (a knob's real steps),
+  `setKnob` (snaps to them, keeps delay TIME and MODE in step) and `lockSlot`. Pure, like
   `song-core`. `test/golden.test.ts` proves the same seed gives the same recipe as BassFXGen.
 
 ## tones.json
@@ -84,6 +86,25 @@ writes it through the key/value store as `tones.<songId>`:
   passes the stored text). Import keeps what can be read and logs the rest; a broken file never
   blocks an import.
 - tone-core loads on first use, so the app's startup bundle grows by about 1 kB.
+
+## Tone panel
+
+**Shift+T**, the pedal button in the transport, or "Pedal tone" in the phone menu opens it in the
+Record panel's column (the two take turns). Files: `apps/desktop/src/tone/toneSession.svelte.ts`
+(state), `ToneSidePanel.svelte` (view), `trackTone.ts` (pure helpers).
+
+- Track: pitched tracks of the open song. Song JSON says a track's kind; imports are guessed from
+  the GM program (24–31 guitar, 32–39 bass). Bass gets the B2 FOUR, guitar the G2 FOUR; any track
+  can pick either.
+- Make a tone from a Style (genre, playing style, tone), a Description, or at Random (locked
+  effects stay). Nudge, Vary and Shake are BassFXGen's "More like this" at three distances.
+- Chain: lock an effect, pick it to edit its knobs. Sliders move one pedal step at a time
+  (`knobValues`), so every value is one the pedal really has. Learn texts show for the effect or the
+  knob in focus, with BassFXGen's source note. "Why it works" is BassFXGen's explanation.
+- Save to song: writes the tone and sets it as the track's tone for the whole song (per-section
+  tones come in 1.4). Saving again changes the same tone when nothing else plays it. Remove takes it
+  off the track. Built-in examples make drafts but can't keep tones.
+- Copy as text, Copy link, Open in BassFXGen (`onnihanski.github.io/BassFXGen/#v2/...`).
 
 ## Safety rules for the pedal
 

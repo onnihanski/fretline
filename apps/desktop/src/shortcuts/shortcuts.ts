@@ -42,6 +42,7 @@ export const ACTIONS = [
   'editMode',
   'newSong',
   'history',
+  'tonePanel',
   'solo1',
   'solo2',
   'solo3',
@@ -100,6 +101,7 @@ export const DEFAULT_SHORTCUTS: Record<Action, string> = {
   editMode: 'KeyE',
   newSong: 'Ctrl+KeyN',
   history: 'Ctrl+Shift+KeyH',
+  tonePanel: 'Shift+KeyT',
   solo1: 'Digit1',
   solo2: 'Digit2',
   solo3: 'Digit3',
@@ -226,6 +228,7 @@ export const ACTION_LABELS: Partial<Record<Action, string>> = {
   editMode: 'Edit mode (tab editor preview)',
   newSong: 'New song (tab editor preview)',
   history: 'Song history: restore an earlier version',
+  tonePanel: 'Tone panel: pedal tones for a track',
 };
 
 /** Cheat-sheet groups, in the order a player reaches for them. */
@@ -237,6 +240,7 @@ export const ACTION_GROUPS: { name: string; actions: Action[] }[] = [
     actions: ['loopToggle', 'loopStart', 'loopEnd', 'gradeGood', 'gradeBad', 'stats', 'countIn', 'metronome', 'myPart'],
   },
   { name: 'Recording', actions: ['recordPanel', 'record'] },
+  { name: 'Pedal tones', actions: ['tonePanel'] },
   {
     name: 'View',
     actions: [
