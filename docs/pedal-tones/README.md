@@ -31,8 +31,8 @@ Status: `[x]` merged, `[~]` open PR, `[ ]` not started.
 **Phase 1: tones without a pedal**
 - [x] 1.1 Vendor BassFXGen's modules unchanged (with its own msplus-kit copy) + SHA test + copy script; `packages/tone-core` typed wrapper; same seed gives the same recipe as BassFXGen's golden fixture.
 - [x] 1.2 `tones.json` sidecar: format and edits in tone-core, read/write (Rust shell and browser storage), in `.fretline` share bundles, history. ADR fork-0002.
-- [~] 1.3 Tone panel: Generate, Vary, Describe, slot locks, knob editing on real steps, Why it works, Learn, Copy as text, Open in BassFXGen.
-- [ ] 1.4 Section bar tone chips, per-section tones, stage view tone card, Ctrl+K commands, shortcut.
+- [x] 1.3 Tone panel: Generate, Vary, Describe, slot locks, knob editing on real steps, Why it works, Learn, Copy as text, Open in BassFXGen.
+- [~] 1.4 Section bar tone chips, per-section tones, stage view tone card, Ctrl+K commands, shortcut.
 - [ ] 1.5 MCP: `get_tone_spec`, `suggest_tone`, `set_tones`; prompts gain a tone step; fork's first release (server download comes from the fork).
 
 **Phase 2: hear it**
@@ -101,10 +101,25 @@ Record panel's column (the two take turns). Files: `apps/desktop/src/tone/toneSe
 - Chain: lock an effect, pick it to edit its knobs. Sliders move one pedal step at a time
   (`knobValues`), so every value is one the pedal really has. Learn texts show for the effect or the
   knob in focus, with BassFXGen's source note. "Why it works" is BassFXGen's explanation.
-- Save to song: writes the tone and sets it as the track's tone for the whole song (per-section
-  tones come in 1.4). Saving again changes the same tone when nothing else plays it. Remove takes it
-  off the track. Built-in examples make drafts but can't keep tones.
+- Applies to: the whole song or one section. Sections are keyed as tones.json says (Song JSON
+  section id, else the marker text). A section without its own tone plays the whole-song tone, and
+  the panel starts from it. "Use a saved tone" loads any tone of the song, so a chorus can share the
+  verse's tone.
+- Save to song: writes the tone at that scope. A tone with the same settings already in the song
+  is reused (renamed if the name changed); the scope's old tone is changed in place when nothing else
+  plays it, and dropped when nothing plays it any more. Remove takes a section back to the
+  whole-song tone. Built-in examples make drafts but can't keep tones.
 - Copy as text, Copy link, Open in BassFXGen (`onnihanski.github.io/BassFXGen/#v2/...`).
+
+Outside the panel (1.4), for the panel's track (else the first track with tones):
+
+- Section bar: a chip with the tone's name where the tone changes, and on the first section.
+- Stage view (practice mode): a window with the tone playing now, its chain, and the next change
+  ("Next: Gritty in Ending").
+- Ctrl+K: "Tone for <section>", "Show tone <name>", and copy the tone playing now as text or as a
+  BassFXGen link.
+- The song's tones are read when it opens; tone-core loads only if the song has a tones.json (or
+  the panel opens), so songs without tones cost nothing.
 
 ## Safety rules for the pedal
 

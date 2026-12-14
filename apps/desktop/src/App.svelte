@@ -79,6 +79,12 @@
   // On a wide window the Record panel is a column of its own, so the score narrows instead of being covered.
   const recShown = $derived(!!app.rec?.open && !app.practiceMode);
   const toneShown = $derived(app.tone.open && !recShown && !app.practiceMode); // fork: pedal tones
+  // Fork: keep the song's tones read, for the section bar and stage view as well as the panel.
+  $effect(() => {
+    void app.current?.id;
+    void app.mixer.length;
+    void app.tone.sync();
+  });
   const showLibrary = $derived(!app.practiceMode && (narrow ? peek : app.settings.display.showLibrary));
   function toggleLibrary() {
     if (narrow) peek = !peek;

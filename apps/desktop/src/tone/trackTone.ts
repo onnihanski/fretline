@@ -53,3 +53,65 @@ export function knobLabel(value: number | string | undefined): string {
   if (value === undefined) return '–';
   return typeof value === 'number' ? String(Math.round(value * 10) / 10) : value;
 }
+
+// ── Sections (phase 1.4) ─────────────────────────────────────────────────────
+// tones.json keys a section by its Song JSON id, or by its marker text in imported files
+// (ADR fork-0002). The timeline knows sections by marker text, so Song JSON ids come from `refs`.
+
+type SectionRefs = { id: string; name: string }[] | null;
+type TrackTonesLike = { default: string | null; sections: Record<string, string> };
+
+/** The tones.json key of a timeline section. */
+export function sectionKeyOf(sections: readonly { name: string }[], refs: SectionRefs, sectionIndex: number): string | null {
+  const s = sections[sectionIndex];
+  if (!s) return null;
+  return refs?.find((r) => r.name === s.name)?.id ?? s.name;
+}
+
+/** The song's sections once each, in order of first appearance: { key, name }. */
+export function sectionChoices(sections: readonly { name: string }[], refs: SectionRefs): { key: string; name: string }[] {
+  const out: { key: string; name: string }[] = [];
+  sections.forEach((s, i) => {
+    const key = sectionKeyOf(sections, refs, i)!;
+    if (!out.some((o) => o.key === key)) out.push({ key, name: s.name });
+  });
+  return out;
+}
+
+/** The tone that plays in a section: its own, else the track's whole-song tone. */
+export function toneIn(track: TrackTonesLike | undefined, sectionKey: string | null): string | null {
+  if (!track) return null;
+  return (sectionKey && track.sections[sectionKey]) || track.default;
+}
+
+/**
+ * The tone of every timeline section, and whether it changes there (for the section bar's chips:
+ * a chip where the tone changes, and on the first section). `before` is the lead-in's tone.
+ */
+export function sectionTones(
+  track: TrackTonesLike | undefined,
+  sections: readonly { name: string }[],
+  refs: SectionRefs,
+): { before: string | null; list: { tone: string | null; changes: boolean }[] } {
+  const before = toneIn(track, null);
+  let prev = before;
+  const list = sections.map((_, i) => {
+    const tone = toneIn(track, sectionKeyOf(sections, refs, i));
+    const changes = i === 0 || tone !== prev;
+    prev = tone;
+    return { tone, changes };
+  });
+  return { before, list };
+}
+
+/** The next section after `sectionIndex` (-1 = lead-in) whose tone differs from the one there, or null. */
+export function nextToneChange(
+  tones: { before: string | null; list: readonly { tone: string | null }[] },
+  sectionIndex: number,
+): { sectionIndex: number; tone: string | null } | null {
+  const { list } = tones;
+  const now = sectionIndex < 0 ? tones.before : (list[sectionIndex]?.tone ?? null);
+  for (let i = Math.max(0, sectionIndex + 1); i < list.length; i++)
+    if (list[i]!.tone !== now) return { sectionIndex: i, tone: list[i]!.tone };
+  return null;
+}
