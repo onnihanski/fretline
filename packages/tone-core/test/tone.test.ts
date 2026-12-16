@@ -5,6 +5,7 @@ import {
   explainTone,
   GAIN_CAP,
   generateTone,
+  knobSummary,
   knobValueLine,
   knobValues,
   LEARN_SOURCES,
@@ -119,4 +120,16 @@ test('learn texts carry their source, and knob values read in words', () => {
   expect(knobValueLine('b2four', 'delay', 'MIX', 5)).toMatch(/^5 of 0–100: very low\./);
   expect(knobValueLine('b2four', 'delay', 'MODE', 'LONG')).toBeNull();
   expect(knobValueLine('b2four', 'nope', 'MIX', 5)).toBeNull();
+});
+
+test('knobSummary describes real steps for Claude', () => {
+  const param = (effect: string, knob: string, pedal: 'b2four' | 'g2four' = 'b2four') =>
+    pedalData(pedal)
+      .effectsById.get(effect)!
+      .params.find((p) => p.name === knob)!;
+  expect(knobSummary(param('delay', 'MIX'))).toBe('0–100');
+  expect(knobSummary(param('delay', 'MODE'))).toBe('[SHORT|LONG]');
+  expect(knobSummary(param('delay', 'TIME'))).toBe('1–599 when MODE SHORT; 600–4000 step 10 when MODE LONG');
+  expect(knobSummary(param('bass-parametric-eq', 'Q'))).toBe('0.5–5 step 0.1, 5.5–16 step 0.5');
+  expect(knobSummary(param('dual-delay', 'TIMEA'))).toBe('0–600, 610–1490 step 10');
 });

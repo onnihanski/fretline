@@ -32,8 +32,8 @@ Status: `[x]` merged, `[~]` open PR, `[ ]` not started.
 - [x] 1.1 Vendor BassFXGen's modules unchanged (with its own msplus-kit copy) + SHA test + copy script; `packages/tone-core` typed wrapper; same seed gives the same recipe as BassFXGen's golden fixture.
 - [x] 1.2 `tones.json` sidecar: format and edits in tone-core, read/write (Rust shell and browser storage), in `.fretline` share bundles, history. ADR fork-0002.
 - [x] 1.3 Tone panel: Generate, Vary, Describe, slot locks, knob editing on real steps, Why it works, Learn, Copy as text, Open in BassFXGen.
-- [~] 1.4 Section bar tone chips, per-section tones, stage view tone card, Ctrl+K commands, shortcut.
-- [ ] 1.5 MCP: `get_tone_spec`, `suggest_tone`, `set_tones`; prompts gain a tone step; fork's first release (server download comes from the fork).
+- [x] 1.4 Section bar tone chips, per-section tones, stage view tone card, Ctrl+K commands, shortcut.
+- [~] 1.5 MCP: `get_tone_spec`, `suggest_tone`, `set_tones`; prompts gain a tone step; fork's first release (server download comes from the fork).
 
 **Phase 2: hear it**
 - [ ] 2.1 Recipe sketch on synth tracks: BassFXGen's preview plan on SpessaSynth's per-track outputs (only with that engine on), labelled a sketch.
@@ -120,6 +120,29 @@ Outside the panel (1.4), for the panel's track (else the first track with tones)
   BassFXGen link.
 - The song's tones are read when it opens; tone-core loads only if the song has a tones.json (or
   the panel opens), so songs without tones cost nothing.
+
+## Claude (MCP) tools
+
+[ADR fork-0003](../adr/fork-0003-mcp-tone-tools.md): `get_tone_spec`, `suggest_tone`, `get_tones`,
+`set_tones`, the `pedal_tones` prompt and an optional `pedal` argument on `write_song`. The app
+shows tones Claude saves at once (watcher event `tones:changed`).
+
+### The fork's first release (Onni's steps)
+
+The release workflow is upstream's (docs/12 → Releases); on the fork it needs:
+
+1. Turn on Actions for the fork (Settings → Actions → Allow all actions).
+2. Make the fork's own updater key on your PC: `bunx tauri signer generate -w %USERPROFILE%\.tauri\fretline-fork.key`.
+   Keep the private key and its password offline. Add them as the fork's repository secrets
+   `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and paste the **public**
+   key (the `.pub` file) in the thread: Claude puts it in `tauri.conf.json` with the version bump.
+3. Sync with upstream first (CLAUDE.md), so the release has Ville's latest fixes.
+4. Merge the version-bump PR, then tag it: GitHub → Releases → Draft a new release → new tag
+   `vX.Y.Z` on main (cloud sessions can't push tags). The workflow builds, uploads and publishes.
+   A version must never be reused, because the app finds its MCP server by version.
+
+Pages (the browser build) is separate: the fork's site is served under `/fretline/`, so the Vite
+base needs that path before the Pages workflow will work there.
 
 ## Safety rules for the pedal
 

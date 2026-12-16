@@ -249,6 +249,25 @@ export class ToneSession {
     }
   }
 
+  /**
+   * tones.json changed on disk (Claude saved tones through the MCP server). The app's own saves
+   * come back here too; they carry the revision already shown, so they are skipped.
+   */
+  async onTonesChanged(ids: string[]): Promise<void> {
+    const songId = this.songId;
+    if (!songId || !ids.includes(songId)) return;
+    this.app.songTones.forget(songId);
+    if (!this.core) this.core = await import('@fretline/tone-core');
+    const { file, problems } = await this.app.songTones.load(songId);
+    if (this.songId !== songId || (this.file && file.revision <= this.file.revision)) return;
+    this.file = file;
+    this.problems = problems;
+    if (!this.tracks.some((t) => t.index === this.track)) this.track = -1;
+    await this.sync();
+    if (!this.dirty || !this.open) this.showSaved();
+    if (file.updatedBy === 'claude') this.app.notify('Claude updated the pedal tones.');
+  }
+
   setScope(scope: string | null): void {
     this.scope = scope;
     this.error = null;

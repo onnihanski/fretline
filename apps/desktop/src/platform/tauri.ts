@@ -111,6 +111,11 @@ export class TauriLibrary implements LibraryBackend {
     void listen<string[]>('library:changed', (e) => fn(e.payload));
   }
 
+  /** Fork (pedal tones): songs whose tones.json changed on disk, e.g. by Claude. */
+  onTonesChange(fn: (ids: string[]) => void): void {
+    void listen<string[]>('tones:changed', (e) => fn(e.payload));
+  }
+
   shareBundle(r: ShareRequest): Promise<string> {
     return invoke<string>('share_bundle', {
       id: r.id,
@@ -132,6 +137,11 @@ export class TauriStore implements KeyValueStore {
     const store = new TauriStore();
     await Promise.all(preload.map((k) => store.load(k)));
     return store;
+  }
+
+  /** Fork (pedal tones): drop a cached key so the next load reads the disk again. */
+  forget(key: string): void {
+    this.cache.delete(key);
   }
 
   async load(key: string): Promise<void> {

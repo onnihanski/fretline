@@ -1,5 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["bun", "node"] },
+  "compilerOptions": {
+    "types": ["bun", "node"],
+    // Fork: tone-core imports BassFXGen's vendored JS modules.
+    "allowJs": true,
+    "checkJs": false
+  },
   "include": ["src", "test", "eval"]
 }

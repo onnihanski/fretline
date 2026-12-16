@@ -312,3 +312,34 @@ test('tones load with the panel closed only when the song has some', async () =>
   expect(reader.core).not.toBeNull();
   expect(reader.timelineTones?.before).toBeTruthy();
 });
+
+test('tones Claude saved on disk show up live; the app’s own saves are not re-read', async () => {
+  const { app, store, notes } = fakeApp();
+  const tone = new ToneSession(app as never);
+  await tone.setOpen(true);
+  tone.generate();
+  tone.name = 'Mine';
+  await tone.save();
+  // The app's own write comes back from the watcher with the same revision: nothing changes.
+  await tone.onTonesChanged(['song-1']);
+  expect(tone.savedName).toBe('Mine');
+
+  // Claude writes a new revision with a section tone.
+  const file = structuredClone(store.get(tonesKey('song-1'))) as {
+    revision: number;
+    updatedBy: string;
+    tones: Record<string, { name: string; link: string }>;
+    tracks: Record<string, { sections: Record<string, string> }>;
+  };
+  file.revision += 1;
+  file.updatedBy = 'claude';
+  file.tones['lead'] = { ...file.tones['mine']!, name: 'Lead' };
+  file.tracks.bass!.sections = { chorus: 'lead' };
+  store.set(tonesKey('song-1'), file);
+  await tone.onTonesChanged(['other-song']);
+  expect(tone.file?.tones['lead']).toBeUndefined();
+  await tone.onTonesChanged(['song-1']);
+  expect(tone.file?.tones['lead']?.name).toBe('Lead');
+  expect(notes).toContain('Claude updated the pedal tones.');
+  expect(tone.timelineTones?.list.map((t) => t.tone)).toEqual(['mine', 'lead', 'mine']);
+});

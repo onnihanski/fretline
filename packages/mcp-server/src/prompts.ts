@@ -20,6 +20,13 @@ const msg = (text: string) => ({
 
 const opt = (label: string, v: string | undefined) => (v ? `\n${label}: ${v}` : '');
 
+// Fork (docs/pedal-tones): the tone step, for a Zoom B2 FOUR (bass) and/or G2 FOUR (guitar).
+const toneStep = (pedal: string) =>
+  `Pedal tones (${pedal}): once the song is saved, make a tone for each bass track (B2 FOUR) and guitar track (G2 FOUR) I play, ` +
+  'with suggest_tone (from style or describe, matching the song; write a chain yourself only with from "check" after get_tone_spec). ' +
+  'Give a section its own tone only where the part really changes (e.g. a driven chorus). Save them with get_tones then set_tones, ' +
+  'and tell me each tone in one line.';
+
 export function registerPrompts(server: McpServer) {
   server.registerPrompt(
     'write_song',
@@ -32,15 +39,17 @@ export function registerPrompts(server: McpServer) {
         tempo: z.string().optional(),
         bars: z.string().optional(),
         tracks: z.string().optional().describe('e.g. "guitar, bass, drums"'),
+        pedal: z.string().optional().describe('Fork: "B2 FOUR", "G2 FOUR" or both, to add pedal tones'),
       }),
     },
-    ({ style, tuning, tempo, bars, tracks }) =>
+    ({ style, tuning, tempo, bars, tracks, pedal }) =>
       msg(
         `Write an original song for me to practice in Fretline and save it with create_song.\nStyle: ${style}` +
           opt('Tuning', tuning ?? 'my default tuning from the spec') +
           opt('Tempo (BPM)', tempo) +
           opt('Length (bars)', bars) +
-          opt('Tracks', tracks ?? 'guitar, bass, drums'),
+          opt('Tracks', tracks ?? 'guitar, bass, drums') +
+          (pedal ? `\n${toneStep(pedal)}` : ''),
       ),
   );
 
@@ -98,5 +107,34 @@ export function registerPrompts(server: McpServer) {
           `Progression: ${progression}\nStyle: ${style}\nTempo (BPM): ${tempo}\nLength (bars): ${bars}\n` +
           'Use patterns and arrangement so it stays compact. Put the chord names in the bars so I can read them.',
       ),
+  );
+
+  // Fork (docs/pedal-tones): tones for a song that already exists.
+  server.registerPrompt(
+    'pedal_tones',
+    {
+      title: 'Pedal tones for a song',
+      description: 'Zoom B2 FOUR / G2 FOUR tones for the bass and guitar tracks of a song, per section where the part changes.',
+      argsSchema: z.object({
+        id: z.string().optional().describe('Song id; the open song when empty'),
+        pedal: z.string().optional().describe('"B2 FOUR", "G2 FOUR" or both (default: by track)'),
+        feel: z.string().optional().describe('e.g. "vintage and warm", "modern metal"'),
+      }),
+    },
+    ({ id, pedal, feel }) => ({
+      messages: [
+        {
+          role: 'user' as const,
+          content: {
+            type: 'text' as const,
+            text:
+              `Make pedal tones for ${id ? `song ${id}` : 'the song open in Fretline'}. Read it with get_song and get_tones first.` +
+              opt('Pedal', pedal) +
+              opt('Feel', feel) +
+              `\n${toneStep(pedal ?? 'B2 FOUR for bass, G2 FOUR for guitar')}\nNever invent effects, knobs or values; keep gain-type knobs moderate unless I ask for more.`,
+          },
+        },
+      ],
+    }),
   );
 }

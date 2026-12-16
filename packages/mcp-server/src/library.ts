@@ -125,7 +125,8 @@ export class Library {
     return s;
   }
 
-  private takeWriteSlot() {
+  /** Counts a write against the per-minute limit (also used by set_tones, fork). */
+  takeWriteSlot() {
     const t = this.now().getTime();
     while (this.writes.length && t - this.writes[0]! > 60_000) this.writes.shift();
     if (this.writes.length >= this.maxWrites) {
