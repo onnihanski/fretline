@@ -50,6 +50,7 @@
       },
       "dependencies": {
         "@fretline/song-core": "workspace:*",
+        "@fretline/tone-core": "workspace:*",
         "@modelcontextprotocol/server": "2.4.0",
         "ulid": "3",
         "zod": "^4.6.7",

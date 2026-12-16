@@ -16,6 +16,11 @@ const core = () => import('@fretline/tone-core');
 export class SongTones {
   constructor(private readonly store: KeyValueStore) {}
 
+  /** Forgets the cached file, so the next read sees what is on disk (after Claude wrote it). */
+  forget(songId: string): void {
+    (this.store as { forget?: (key: string) => void }).forget?.(tonesKey(songId));
+  }
+
   /** Whether the song has a tones file, without loading tone-core. */
   async has(songId: string): Promise<boolean> {
     await this.store.load?.(tonesKey(songId));

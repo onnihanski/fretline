@@ -581,6 +581,7 @@ export class App {
 
   async start(): Promise<void> {
     this.library.onChange?.((ids) => void this.onLibraryChanged(ids));
+    this.library.onTonesChange?.((ids) => void this.tone.onTonesChanged(ids)); // fork: pedal tones
     setInterval(() => {
       this.recorder.tick();
       this.syncPractice();

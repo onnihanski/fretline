@@ -72,6 +72,9 @@ All tools return `structuredContent` (JSON) plus a short text summary in `conten
 | `set_mixer` | `{ tracks: [{ track: name or index, mute?, solo?, volumePercent? }] }` | Queues a `mixer` command for tracks of the open song, resolved against the heartbeat's `tracks`. A per-song view setting, not saved in the song file | idempotent |
 | `list_takes` | `{ id? }` (default: the open song) | Reads `recordings/takes.json`: per track the active take and each take's name, date, length, offset, device, punch range. Metadata only, no audio | read-only |
 
+**Fork (pedal tones):** `get_tone_spec`, `suggest_tone`, `get_tones` and `set_tones` make and save
+Zoom B2 FOUR / G2 FOUR tones in `tones.json`. See [ADR fork-0003](adr/fork-0003-mcp-tone-tools.md).
+
 ### Chunked authoring flow (long songs)
 
 ```
@@ -111,6 +114,7 @@ Resources matter because some clients let the user attach them as context. The t
 | `make_exercise` | `focus` (e.g. `alternate-picking`, `tapping`, `palm-mute`, `legato`), `tuning?`, `level?` | Technique exercise with a speed-trainer range |
 | `from_practice_stats` | `id?` | Reads stats, finds weak spots, writes a targeted exercise |
 | `backing_track` | `progression` (e.g. `"C#m A E B"`), `style`, `tempo`, `bars` | Bass + drums + keys only; the user improvises over it |
+| `pedal_tones` (fork) | `id?`, `pedal?`, `feel?` | Pedal tones for a song's bass and guitar tracks; `write_song` also takes `pedal?` to add this step |
 
 Each prompt tells Claude to call `get_format_spec` first if it hasn't this session, to call `validate_song` before `create_song` for anything over ~32 bars, and to set `meta.author = "claude"` and `meta.license = "original"`.
 

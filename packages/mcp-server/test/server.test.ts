@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { INSTRUMENT_NAMES, planCompaction } from '@fretline/song-core';
+import { TONE_TOOLS } from '../src/tones.ts';
 import { connect, fixture, tempRoot } from './helpers.ts';
 
 let root: string;
@@ -35,8 +36,9 @@ describe('tool list', () => {
     const { tools } = await s.client.listTools();
     expect(tools.map((t) => t.name).sort()).toMatchSnapshot();
     for (const t of tools) expect(t.description!.length).toBeLessThanOrEqual(600);
-    // Loose song input: the tool list must stay small (docs/14 Q5).
-    expect(JSON.stringify(tools).length).toBeLessThan(17_000);
+    // Loose song input: the tool list must stay small (docs/14 Q5). Fork: the pedal tone tools have
+    // their own budget in tones.test.ts.
+    expect(JSON.stringify(tools.filter((t) => !TONE_TOOLS.includes(t.name))).length).toBeLessThan(17_000);
   });
 });
 
@@ -402,7 +404,13 @@ describe('resources and prompts', () => {
 
   test('prompts', async () => {
     const { prompts } = await s.client.listPrompts();
-    expect(prompts.map((p) => p.name).sort()).toEqual(['backing_track', 'from_practice_stats', 'make_exercise', 'write_song']);
+    expect(prompts.map((p) => p.name).sort()).toEqual([
+      'backing_track',
+      'from_practice_stats',
+      'make_exercise',
+      'pedal_tones',
+      'write_song',
+    ]);
     const p = await s.client.getPrompt({ name: 'make_exercise', arguments: { focus: 'tapping' } });
     expect((p.messages[0]!.content as any).text).toContain('tapping');
     expect((p.messages[0]!.content as any).text).toContain('get_format_spec');

@@ -232,6 +232,51 @@ export function setKnob(recipe: Recipe, slotIndex: number, knob: string, value: 
   return { ...recipe, slots, edited: true };
 }
 
+/**
+ * A knob's real values in words, for Claude and docs: "0–100", "0–10 step 0.5", a list
+ * "[SHORT|LONG]", parts with their own steps, or one line per mode for mode-linked knobs
+ * ("1–599 when MODE SHORT; 600–4000 step 10 when MODE LONG").
+ */
+export function knobSummary(param: Param): string {
+  if (param.type === 'list') return `[${(param.values ?? []).join('|')}]`;
+  const round = (x: number) => Math.round(x * 1000) / 1000;
+  // Runs of equal steps: [first, last, step].
+  const describe = (values: readonly number[]): string => {
+    if (values.length < 2) return String(values[0] ?? param.min);
+    const runs: [number, number, number][] = [];
+    for (let i = 1; i < values.length; i++) {
+      const step = round(values[i]! - values[i - 1]!);
+      const run = runs[runs.length - 1];
+      if (run && run[2] === step && run[1] === values[i - 1]) run[1] = values[i]!;
+      else runs.push([values[i - 1]!, values[i]!, step]);
+    }
+    // A run of one step is two lone values; a run that starts where the last ended starts one step later.
+    const out: string[] = [];
+    let last: number | null = null;
+    for (const [lo, hi, step] of runs) {
+      const from = lo === last ? round(lo + step) : lo;
+      if (hi - lo <= step + 1e-9) {
+        for (const v of [lo, hi]) {
+          if (v === last) continue;
+          out.push(String(v));
+          last = v;
+        }
+        continue;
+      }
+      out.push(from === hi ? `${hi}` : `${from}–${hi}${step === 1 ? '' : ` step ${step}`}`);
+      last = hi;
+    }
+    return out.join(', ');
+  };
+  if (param.stepsByMode) {
+    const { param: modeKnob, ...modes } = param.stepsByMode;
+    return Object.keys(modes)
+      .map((mode) => `${describe(grid(param, { [modeKnob]: mode }))} when ${modeKnob} ${mode}`)
+      .join('; ');
+  }
+  return describe(grid(param, null));
+}
+
 /** Locks or unlocks a slot, so Random and Vary keep it. */
 export function lockSlot(recipe: Recipe, slotIndex: number, locked: boolean): Recipe {
   return { ...recipe, slots: recipe.slots.map((s, i) => (i === slotIndex ? { ...s, locked } : s)) };

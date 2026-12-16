@@ -783,7 +783,13 @@ fn start_watcher(app: &tauri::AppHandle, root: PathBuf) -> Result<(), String> {
         move |res: DebounceEventResult| {
             let ids = match res {
                 Ok(DebouncedEventBatch::Events(events)) => {
-                    library::changed_ids(&watch_root, events.into_iter().map(|e| e.path))
+                    let paths: Vec<PathBuf> = events.into_iter().map(|e| e.path).collect();
+                    // Fork (pedal tones): tones.json changes reload the tones only.
+                    let tones = tones::changed_ids(&watch_root, &paths);
+                    if !tones.is_empty() {
+                        let _ = handle.emit("tones:changed", tones);
+                    }
+                    library::changed_ids(&watch_root, paths)
                 }
                 // Missed events: the UI rescans everything.
                 Ok(DebouncedEventBatch::Rescan) => vec!["*".to_string()],

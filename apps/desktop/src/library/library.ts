@@ -61,6 +61,8 @@ export interface LibraryBackend {
   readRevision?(id: string, revision: number): Promise<string>;
   /** Songs changed on disk outside the app; `'*'` means rescan everything. */
   onChange?(fn: (ids: string[]) => void): void;
+  /** Fork (pedal tones): songs whose tones.json changed outside the app. */
+  onTonesChange?(fn: (ids: string[]) => void): void;
   /**
    * Save a song bundle (`.fretline`) where the user gets it: the export folder (`folder`, null =
    * the default) in the desktop app, a download in the browser. Resolves to where it went.
