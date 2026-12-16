@@ -123,9 +123,16 @@ describe('tone session', () => {
     tone.vary('shake');
     expect(tone.draft!.slots[0]).toEqual({ ...first.slots[0]!, locked: true });
 
-    const slot = tone.draft!.slots[1] ?? tone.draft!.slots[0]!;
-    const index = tone.draft!.slots.indexOf(slot);
-    const knob = Object.keys(slot.values).find((k) => typeof slot.values[k] === 'number')!;
+    // Generate uses a random seed: find a slot with a number knob (some effects only have lists).
+    const numberKnob = () => {
+      for (const [i, sl] of tone.draft!.slots.entries()) {
+        const k = Object.keys(sl.values).find((key) => typeof sl.values[key] === 'number');
+        if (k) return { index: i, knob: k };
+      }
+      return null;
+    };
+    for (let tries = 0; !numberKnob() && tries < 20; tries++) tone.generate();
+    const { index, knob } = numberKnob()!;
     tone.setKnob(index, knob, -1e9);
     expect(tone.draft!.edited).toBe(true);
     expect(tone.draft!.slots[index]!.values[knob]).not.toBe(-1e9);
