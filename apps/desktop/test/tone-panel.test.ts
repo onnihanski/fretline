@@ -4,7 +4,18 @@ import { plugin } from 'bun';
 import { compileModule } from 'svelte/compiler';
 import { MemoryStore } from '../src/settings/settings.ts';
 import { SongTones, tonesKey } from '../src/tone/songTones.ts';
-import { firstToneTrack, knobLabel, pedalForKind, toneUses, trackKindOf } from '../src/tone/trackTone.ts';
+import {
+  firstToneTrack,
+  knobLabel,
+  nextToneChange,
+  pedalForKind,
+  sectionChoices,
+  sectionKeyOf,
+  sectionTones,
+  toneIn,
+  toneUses,
+  trackKindOf,
+} from '../src/tone/trackTone.ts';
 
 // The session is a rune module: compile it the way Vite does.
 plugin({
@@ -62,6 +73,16 @@ function fakeApp(source: 'library' | 'builtin' = 'library') {
     app: {
       current: { id: 'song-1', source },
       score: {},
+      bar: 0,
+      rec: null,
+      sectionRefs: [
+        { id: 'verse', name: 'Verse' },
+        { id: 'chorus', name: 'Chorus' },
+      ],
+      timeline: {
+        bars: [{ sectionIndex: 0 }, { sectionIndex: 1 }, { sectionIndex: 2 }],
+        sections: [{ name: 'Verse' }, { name: 'Chorus' }, { name: 'Verse' }],
+      },
       songData: {
         tracks: [
           { id: 'gtr', kind: 'guitar' },
@@ -187,4 +208,107 @@ test('a sync during the first load still shows the saved tone', async () => {
   await Promise.all([tone.setOpen(true), tone.sync()]);
   expect(tone.draft?.slots.length).toBeGreaterThan(0);
   expect(store.get(tonesKey('song-1'))).toBeDefined();
+});
+
+describe('section tones', () => {
+  const sections = [{ name: 'Intro' }, { name: 'Verse' }, { name: 'Chorus' }, { name: 'Verse' }];
+  const refs = [
+    { id: 'v', name: 'Verse' },
+    { id: 'c', name: 'Chorus' },
+  ];
+
+  test('keys are Song JSON ids, else marker text; choices list each section once', () => {
+    expect(sectionKeyOf(sections, refs, 1)).toBe('v');
+    expect(sectionKeyOf(sections, refs, 0)).toBe('Intro');
+    expect(sectionKeyOf(sections, null, 1)).toBe('Verse');
+    expect(sectionKeyOf(sections, refs, -1)).toBeNull();
+    expect(sectionChoices(sections, refs)).toEqual([
+      { key: 'Intro', name: 'Intro' },
+      { key: 'v', name: 'Verse' },
+      { key: 'c', name: 'Chorus' },
+    ]);
+  });
+
+  test('a section plays its own tone, else the whole-song tone; chips mark the changes', () => {
+    const track = { default: 'clean', sections: { c: 'drive' } };
+    expect(toneIn(track, 'c')).toBe('drive');
+    expect(toneIn(track, 'v')).toBe('clean');
+    expect(toneIn(undefined, 'v')).toBeNull();
+    const tones = sectionTones(track, sections, refs);
+    expect(tones.before).toBe('clean');
+    expect(tones.list).toEqual([
+      { tone: 'clean', changes: true },
+      { tone: 'clean', changes: false },
+      { tone: 'drive', changes: true },
+      { tone: 'clean', changes: true },
+    ]);
+    expect(nextToneChange(tones, 0)).toEqual({ sectionIndex: 2, tone: 'drive' });
+    expect(nextToneChange(tones, -1)).toEqual({ sectionIndex: 2, tone: 'drive' });
+    expect(nextToneChange(tones, 3)).toBeNull();
+  });
+});
+
+test('per-section tones: save, reuse, inherit, remove, palette and stage', async () => {
+  const { app, store } = fakeApp();
+  const tone = new ToneSession(app as never);
+  await tone.setOpen(true);
+  expect(tone.sections.map((s) => s.key)).toEqual(['verse', 'chorus']);
+  tone.generate();
+  tone.name = 'Clean';
+  await tone.save();
+  const cleanLink = tone.link;
+
+  // The chorus starts from the whole-song tone, then gets its own.
+  tone.setScope('chorus');
+  expect(tone.savedId).toBeNull();
+  expect(tone.inheritedName).toBe('Clean');
+  expect(tone.link).toBe(cleanLink);
+  tone.vary('shake');
+  tone.name = 'Drive';
+  await tone.save();
+  type Saved = { tones: Record<string, { name: string }>; tracks: Record<string, { default: string; sections: Record<string, string> }> };
+  let saved = store.get(tonesKey('song-1')) as Saved;
+  expect(saved.tracks.bass!.default).toBe('clean');
+  expect(saved.tracks.bass!.sections).toEqual({ chorus: 'drive' });
+
+  // The verse reuses the saved Drive tone instead of copying it.
+  tone.setScope('verse');
+  tone.useTone('drive');
+  await tone.save();
+  saved = store.get(tonesKey('song-1')) as Saved;
+  expect(Object.keys(saved.tones).sort()).toEqual(['clean', 'drive']);
+  expect(saved.tracks.bass!.sections).toEqual({ chorus: 'drive', verse: 'drive' });
+
+  // Section bar, stage view and Ctrl+K read the same file.
+  expect(tone.timelineTones?.list.map((t) => t.tone)).toEqual(['drive', 'drive', 'drive']);
+  expect(tone.stage?.name).toBe('Drive');
+  expect(tone.stage?.next).toBeNull();
+  const ids = tone.paletteItems().map((i) => i.id);
+  expect(ids).toEqual(expect.arrayContaining(['scope:', 'scope:verse', 'scope:chorus', 'tone:clean', 'tone:drive', 'copy-playing']));
+
+  // Removing the verse's tone makes it play the whole-song tone again.
+  await tone.clear();
+  expect(tone.savedId).toBeNull();
+  expect(tone.inheritedName).toBe('Clean');
+  expect(tone.stage?.name).toBe('Clean');
+  expect(tone.stage?.next).toEqual({ name: 'Drive', section: 'Chorus' });
+
+  await tone.runPalette('scope:chorus');
+  expect(tone.scope).toBe('chorus');
+  expect(tone.savedName).toBe('Drive');
+});
+
+test('tones load with the panel closed only when the song has some', async () => {
+  const { app } = fakeApp();
+  const closed = new ToneSession(app as never);
+  await closed.sync();
+  expect(closed.core).toBeNull();
+  const writer = new ToneSession(app as never);
+  await writer.setOpen(true);
+  writer.generate();
+  await writer.save();
+  const reader = new ToneSession(app as never);
+  await reader.sync();
+  expect(reader.core).not.toBeNull();
+  expect(reader.timelineTones?.before).toBeTruthy();
 });

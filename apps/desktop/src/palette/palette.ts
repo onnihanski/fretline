@@ -9,10 +9,12 @@ export type PaletteItem =
   | { kind: 'song'; id: string; label: string; hint?: string }
   | { kind: 'section'; id: number; label: string; hint?: string }
   /** An editor command (index into EDIT_PALETTE), listed only in Edit mode. */
-  | { kind: 'edit'; id: number; label: string; hint?: string };
+  | { kind: 'edit'; id: number; label: string; hint?: string }
+  /** Fork (pedal tones): a Tone panel command (id from ToneSession.paletteItems). */
+  | { kind: 'tone'; id: string; label: string; hint?: string };
 
 /** Kinds shown first when the query is empty or scores tie. */
-const KIND_ORDER = { edit: 0, section: 1, action: 2, song: 3 } as const;
+const KIND_ORDER = { edit: 0, section: 1, action: 2, tone: 2, song: 3 } as const;
 export const PALETTE_LIMIT = 30;
 
 /** Items matching `query`, best first. An empty query lists editor commands, sections, actions, then songs. */

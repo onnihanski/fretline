@@ -16,6 +16,12 @@ const core = () => import('@fretline/tone-core');
 export class SongTones {
   constructor(private readonly store: KeyValueStore) {}
 
+  /** Whether the song has a tones file, without loading tone-core. */
+  async has(songId: string): Promise<boolean> {
+    await this.store.load?.(tonesKey(songId));
+    return this.store.get(tonesKey(songId)) != null;
+  }
+
   /** The song's tones (an empty file when it has none). `problems` lists what couldn't be read. */
   async load(songId: string): Promise<{ file: TonesFile; problems: string[] }> {
     await this.store.load?.(tonesKey(songId));

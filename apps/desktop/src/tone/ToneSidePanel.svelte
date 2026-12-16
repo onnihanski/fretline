@@ -23,13 +23,6 @@
     ['random', 'Random', 'Any chain that fits the pedal; locked effects stay'],
   ];
 
-  // Re-read the song's tones when another song opens while the panel is shown.
-  $effect(() => {
-    void app.current?.id;
-    void app.mixer.length;
-    void tone.sync();
-  });
-
   let selected = $state(0);
   let focusKnob = $state<string | null>(null);
   let tab = $state<'chain' | 'why'>('chain');
@@ -86,13 +79,42 @@
           </select>
         </label>
       </div>
+      <div class="row">
+        <label class="field grow">
+          <span class="label">Applies to</span>
+          <select value={tone.scope ?? ''} onchange={(e) => tone.setScope(e.currentTarget.value || null)} data-testid="tone-scope">
+            <option value="">Whole song</option>
+            {#each tone.sections as s (s.key)}
+              {@const own = tone.file?.tracks[tone.key]?.sections[s.key]}
+              <option value={s.key}>{s.name}{own ? ` · ${tone.toneName(own)}` : ''}</option>
+            {/each}
+          </select>
+        </label>
+        {#if tone.file && Object.keys(tone.file.tones).length}
+          <label class="field grow">
+            <span class="label">Song's tones</span>
+            <select
+              value=""
+              onchange={(e) => {
+                if (e.currentTarget.value) tone.useTone(e.currentTarget.value);
+                e.currentTarget.value = '';
+              }}
+            >
+              <option value="">Use a saved tone…</option>
+              {#each Object.entries(tone.file.tones) as [id, t] (id)}<option value={id}>{t.name}</option>{/each}
+            </select>
+          </label>
+        {/if}
+      </div>
       <p class="dim small saved" data-testid="tone-saved">
         {#if !tone.canSave}
           Built-in examples can't keep tones. Import or create a song to save one.
         {:else if tone.savedName}
-          Whole song: <strong>{tone.savedName}</strong>
+          {tone.scope === null ? 'Whole song' : 'This section'}: <strong>{tone.savedName}</strong>
+        {:else if tone.inheritedName}
+          This section plays the whole-song tone, <strong>{tone.inheritedName}</strong>. Save to give it its own.
         {:else}
-          No tone saved for this track yet.
+          No tone saved {tone.scope === null ? 'for this track' : 'here'} yet.
         {/if}
       </p>
       {#each tone.problems as p, i (i)}<p class="warn">tones.json: {p}</p>{/each}
@@ -283,7 +305,7 @@
             {tone.savedId ? 'Save changes' : 'Save to song'}
           </button>
           {#if tone.savedId}
-            <button disabled={tone.busy} onclick={() => void tone.clear()} title="Take the tone off this track">Remove</button>
+            <button disabled={tone.busy} onclick={() => void tone.clear()} title={tone.scope === null ? 'Take the tone off this track' : 'This section plays the whole-song tone again'}>Remove</button>
           {/if}
         </div>
         <div class="row actions">

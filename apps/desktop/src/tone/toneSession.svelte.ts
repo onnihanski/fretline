@@ -8,7 +8,18 @@
 import type { Recipe, TonePedalId, TonesFile, VaryDistance } from '@fretline/tone-core';
 import type { App } from '../app.svelte.ts';
 import { trackKey } from '../recording/takes.ts';
-import { firstToneTrack, pedalForKind, toneUses, trackKindOf, type ToneTrackKind } from './trackTone.ts';
+import {
+  firstToneTrack,
+  nextToneChange,
+  pedalForKind,
+  sectionChoices,
+  sectionKeyOf,
+  sectionTones,
+  toneIn,
+  toneUses,
+  trackKindOf,
+  type ToneTrackKind,
+} from './trackTone.ts';
 
 type Core = typeof import('@fretline/tone-core');
 
@@ -30,6 +41,8 @@ export class ToneSession {
   /** The song `file` belongs to. */
   songId = $state<string | null>(null);
   track = $state(-1);
+  /** Where a save applies: null = the whole song, else a section key (Song JSON id or marker text). */
+  scope = $state<string | null>(null);
   /** Pedals picked by hand, per track index (else the track's kind decides). */
   pedalPicks = $state<Record<number, TonePedalId>>({});
   mode = $state<ToneMode>('style');
@@ -76,13 +89,64 @@ export class ToneSession {
     return !!cur && cur.source !== 'builtin' && !!this.app.score;
   }
 
-  get key(): string {
-    return trackKey(this.app.songData?.tracks[this.track]?.id, this.track);
+  keyOf(index: number): string {
+    return trackKey(this.app.songData?.tracks[index]?.id, index);
   }
 
-  /** The id of the tone saved for the chosen track (whole song), or null. */
+  get key(): string {
+    return this.keyOf(this.track);
+  }
+
+  /** The song's sections once each, for "Applies to". */
+  get sections(): { key: string; name: string }[] {
+    const tl = this.app.score ? this.app.timeline : null;
+    return tl ? sectionChoices(tl.sections, this.app.sectionRefs) : [];
+  }
+
+  /** The id of the tone saved for the chosen track at the chosen scope (its own, not inherited), or null. */
   get savedId(): string | null {
-    return this.file && this.core && this.track >= 0 ? this.core.toneAt(this.file, this.key) : null;
+    const t = this.track >= 0 ? this.file?.tracks[this.key] : undefined;
+    if (!t) return null;
+    return this.scope === null ? t.default : (t.sections[this.scope] ?? null);
+  }
+
+  /** In a section without its own tone: the whole-song tone that plays there. */
+  get inheritedId(): string | null {
+    if (this.scope === null || this.savedId) return null;
+    return this.track >= 0 ? (this.file?.tracks[this.key]?.default ?? null) : null;
+  }
+
+  get inheritedName(): string | null {
+    const id = this.inheritedId;
+    return id ? (this.file?.tones[id]?.name ?? id) : null;
+  }
+
+  /** The track the section bar and stage view show: the panel's track. */
+  get shownTrackKey(): string | null {
+    return this.track >= 0 ? this.key : null;
+  }
+
+  /** Each timeline section's tone on the shown track (ids), for the section bar and stage view. */
+  get timelineTones(): ReturnType<typeof sectionTones> | null {
+    const tl = this.app.score ? this.app.timeline : null;
+    const key = this.shownTrackKey;
+    const track = key ? this.file?.tracks[key] : undefined;
+    if (!tl || !track) return null;
+    return sectionTones(track, tl.sections, this.app.sectionRefs);
+  }
+
+  toneName(id: string | null): string | null {
+    return id ? (this.file?.tones[id]?.name ?? id) : null;
+  }
+
+  /** The tone id playing at the current bar on the shown track, or null. */
+  get playingId(): string | null {
+    const tl = this.app.score ? this.app.timeline : null;
+    const key = this.shownTrackKey;
+    if (!tl || !key) return null;
+    const bar = tl.bars[this.app.bar];
+    const sectionKey = bar ? sectionKeyOf(tl.sections, this.app.sectionRefs, bar.sectionIndex) : null;
+    return toneIn(this.file?.tracks[key], sectionKey);
   }
 
   get savedName(): string | null {
@@ -107,39 +171,99 @@ export class ToneSession {
     return !id || this.file?.tones[id]?.link !== this.link;
   }
 
+  /** For the stage view: the tone playing now (name and effect chain) and the next change. */
+  get stage(): { name: string; chain: string[]; next: { name: string; section: string } | null } | null {
+    const id = this.playingId;
+    const tl = this.app.score ? this.app.timeline : null;
+    const tones = this.timelineTones;
+    if (!id || !tl || !tones || !this.core || !this.file) return null;
+    const recipe = this.core.toneRecipe(this.file, id);
+    const bar = tl.bars[this.app.bar];
+    const change = bar ? nextToneChange(tones, bar.sectionIndex) : null;
+    const nextSection = change ? tl.sections[change.sectionIndex] : undefined;
+    return {
+      name: this.toneName(id) ?? id,
+      chain: recipe?.slots.filter((s) => !s.off).map((s) => s.name) ?? [],
+      next: change && nextSection ? { name: this.toneName(change.tone) ?? 'no tone', section: nextSection.name } : null,
+    };
+  }
+
   async setOpen(open: boolean): Promise<void> {
     this.open = open;
     if (open) await this.sync();
   }
 
-  /** Loads tone-core and the open song's tones when either is missing or the song changed. */
+  /** Opens the panel on a section (null = whole song), e.g. from Ctrl+K. */
+  async openAt(sectionKey: string | null): Promise<void> {
+    if (this.app.rec?.open) await this.app.rec.setOpen(false);
+    await this.setOpen(true);
+    this.setScope(sectionKey);
+  }
+
+  /**
+   * Keeps up with the open song: reads its tones.json when the song changes. tone-core loads only
+   * when the panel is open or the song has tones, so songs without tones cost nothing.
+   */
   async sync(): Promise<void> {
-    try {
-      this.core ??= await import('@fretline/tone-core');
-    } catch (e) {
-      this.error = `Can't load pedal tones: ${(e as Error).message}`;
-      return;
-    }
     const songId = this.app.current?.id ?? null;
-    if (songId !== this.songId) {
+    const changed = songId !== this.songId;
+    if (changed) {
       this.songId = songId;
       this.file = null;
       this.problems = [];
       this.pedalPicks = {};
       this.track = -1;
+      this.scope = null;
       this.draft = null;
-      if (songId && this.canSave) {
-        const { file, problems } = await this.app.songTones.load(songId);
-        if (this.songId !== songId) return; // another song opened meanwhile
-        this.file = file;
-        this.problems = problems;
-        // A sync that ran while this one waited may have picked the track already.
-        if (this.track >= 0) this.showSaved();
-      } else {
-        this.file = songId ? this.core.emptyTones() : null;
+    }
+    const stored = !!songId && this.canSave && (await this.app.songTones.has(songId));
+    if (this.songId !== songId) return; // another song opened meanwhile
+    if (!this.core && (this.open || stored)) {
+      try {
+        this.core = await import('@fretline/tone-core');
+      } catch (e) {
+        this.error = `Can't load pedal tones: ${(e as Error).message}`;
+        return;
       }
     }
-    if (!this.tracks.some((t) => t.index === this.track)) this.selectTrack(firstToneTrack(this.tracks));
+    if (!this.core) return;
+    if (!this.file && songId) {
+      if (stored) {
+        const { file, problems } = await this.app.songTones.load(songId);
+        if (this.songId !== songId) return;
+        this.file ??= file;
+        this.problems = problems;
+      } else {
+        this.file = this.core.emptyTones();
+      }
+      // A sync that ran while this one waited may have picked the track already.
+      if (this.track >= 0) this.showSaved();
+    }
+    if (!this.tracks.some((t) => t.index === this.track)) {
+      // Start on a track that has tones, else the bass, else a guitar.
+      const withTones = this.tracks.find((t) => {
+        const tt = this.file?.tracks[this.keyOf(t.index)];
+        return !!tt && (!!tt.default || Object.keys(tt.sections).length > 0);
+      });
+      this.selectTrack(withTones?.index ?? firstToneTrack(this.tracks));
+    }
+  }
+
+  setScope(scope: string | null): void {
+    this.scope = scope;
+    this.error = null;
+    this.notes = [];
+    this.showSaved();
+  }
+
+  /** Loads one of the song's saved tones into the draft (to use it here too, or start from it). */
+  useTone(id: string): void {
+    const recipe = this.core && this.file ? this.core.toneRecipe(this.file, id) : null;
+    if (!recipe) return;
+    if (recipe.pedal !== this.pedal && this.track >= 0) this.pedalPicks = { ...this.pedalPicks, [this.track]: recipe.pedal };
+    this.draft = recipe;
+    this.name = this.file?.tones[id]?.name ?? id;
+    this.error = null;
   }
 
   selectTrack(index: number): void {
@@ -155,17 +279,21 @@ export class ToneSession {
     this.showSaved();
   }
 
-  /** Shows the track's saved tone, or nothing, and fits the style choices to the pedal. */
+  /**
+   * Shows the tone saved at the scope (or, in a section without its own, the whole-song tone that
+   * plays there), or nothing, and fits the style choices to the pedal.
+   */
   showSaved(): void {
     const core = this.core;
-    const pedal = this.pedal;
-    const id = this.savedId;
+    const id = this.savedId ?? this.inheritedId;
     const saved = core && this.file && id ? core.toneRecipe(this.file, id) : null;
-    // A saved tone for another pedal than the one picked stays saved but isn't shown.
-    this.draft = saved && (!pedal || saved.pedal === pedal) ? saved : null;
-    this.name = this.savedName ?? '';
+    // A tone saved for the other pedal than the track's kind suggests: show that pedal.
     if (saved && !this.pedalPicks[this.track] && saved.pedal !== pedalForKind(this.trackInfo?.kind ?? 'other'))
       this.pedalPicks = { ...this.pedalPicks, [this.track]: saved.pedal };
+    const pedal = this.pedal;
+    // A saved tone for another pedal than the one picked stays saved but isn't shown.
+    this.draft = saved && (!pedal || saved.pedal === pedal) ? saved : null;
+    this.name = this.savedName ?? this.inheritedName ?? '';
     if (core && this.pedal) {
       const styles = core.styleOptions(this.pedal);
       if (!styles.genres.some((g) => g.id === this.genre)) this.genre = styles.genres[0]?.id ?? '';
@@ -227,8 +355,9 @@ export class ToneSession {
   }
 
   /**
-   * Saves the draft as the track's tone. The tone the track had is replaced in place when
-   * nothing else plays it; otherwise the draft becomes a new tone.
+   * Saves the draft as the track's tone at the scope (whole song or one section). A tone already in
+   * the song with the same settings is reused (and renamed if the name changed); the tone the scope
+   * had is changed in place when nothing else plays it; otherwise the draft becomes a new tone.
    */
   async save(): Promise<void> {
     const core = this.core;
@@ -241,14 +370,18 @@ export class ToneSession {
     }
     const name = this.name.trim() || this.trackInfo?.name || 'Tone';
     const old = this.savedId;
-    const id = old && toneUses(this.file.tracks, old) === 1 ? old : core.toneIdFor(this.file, name);
+    const same = Object.entries(this.file.tones).find(([, t]) => t.link === link)?.[0];
+    const id = same ?? (old && toneUses(this.file.tracks, old) === 1 ? old : core.toneIdFor(this.file, name));
     this.busy = true;
     try {
-      const edited = core.setTrackTone(core.putTone(this.file, id, name, link), this.key, id);
+      let edited = core.setTrackTone(core.putTone(this.file, id, name, link), this.key, id, this.scope);
+      // The tone this scope played before goes when nothing plays it any more.
+      if (old && old !== id && toneUses(edited.tracks, old) === 0) edited = core.removeTone(edited, old);
       this.file = await this.app.songTones.save(songId, edited);
       this.name = this.savedName ?? name;
       this.error = null;
-      this.app.notify(`Saved “${this.name}” for ${this.trackInfo?.name ?? 'the track'}.`);
+      const where = this.scope === null ? 'the whole song' : (this.sections.find((x) => x.key === this.scope)?.name ?? this.scope);
+      this.app.notify(`Saved “${this.name}” for ${this.trackInfo?.name ?? 'the track'}, ${where}.`);
     } catch (e) {
       this.error = (e as Error).message;
     } finally {
@@ -256,7 +389,7 @@ export class ToneSession {
     }
   }
 
-  /** Takes the track's tone off; the tone itself goes too when nothing else plays it. */
+  /** Takes the tone off the scope (a section then plays the whole-song tone); the tone goes too when nothing plays it. */
   async clear(): Promise<void> {
     const core = this.core;
     const songId = this.songId;
@@ -264,15 +397,54 @@ export class ToneSession {
     if (!core || !this.file || !songId || !id) return;
     this.busy = true;
     try {
-      let edited = core.setTrackTone(this.file, this.key, null);
+      let edited = core.setTrackTone(this.file, this.key, null, this.scope);
       if (toneUses(edited.tracks, id) === 0) edited = core.removeTone(edited, id);
       this.file = await this.app.songTones.save(songId, edited);
-      this.draft = null;
-      this.name = '';
+      this.showSaved();
     } catch (e) {
       this.error = (e as Error).message;
     } finally {
       this.busy = false;
+    }
+  }
+
+  // ── Ctrl+K (phase 1.4) ─────────────────────────────────────────────────
+
+  /** Tone commands for the command palette: { id, label, hint }. */
+  paletteItems(): { id: string; label: string; hint?: string }[] {
+    if (!this.app.score) return [];
+    const out: { id: string; label: string; hint?: string }[] = [];
+    const track = this.trackInfo?.name;
+    out.push({ id: 'scope:', label: 'Tone for the whole song', hint: track });
+    for (const s of this.sections) out.push({ id: `scope:${s.key}`, label: `Tone for ${s.name}`, hint: track });
+    for (const [id, t] of Object.entries(this.file?.tones ?? {})) out.push({ id: `tone:${id}`, label: `Show tone ${t.name}` });
+    const playing = this.toneName(this.playingId);
+    if (playing) {
+      out.push({ id: 'copy-playing', label: 'Copy the tone playing now as text', hint: playing });
+      out.push({ id: 'link-playing', label: 'Copy the BassFXGen link of the tone playing now', hint: playing });
+    }
+    return out;
+  }
+
+  async runPalette(id: string): Promise<void> {
+    if (id.startsWith('scope:')) return this.openAt(id.slice(6) || null);
+    if (id.startsWith('tone:')) {
+      await this.openAt(this.scope);
+      return this.useTone(id.slice(5));
+    }
+    const playing = this.playingId;
+    if (!playing) return;
+    await this.sync();
+    const recipe = this.core && this.file ? this.core.toneRecipe(this.file, playing) : null;
+    if (!recipe || !this.core) return;
+    const name = this.toneName(playing) ?? '';
+    const text =
+      id === 'copy-playing' ? `${name}\n${this.core.toneToText(recipe)}` : this.core.bassFxGenUrl(this.file!.tones[playing]!.link);
+    try {
+      await navigator.clipboard.writeText(text);
+      this.app.notify(id === 'copy-playing' ? `“${name}” copied as text.` : `BassFXGen link of “${name}” copied.`);
+    } catch {
+      this.app.notify('Couldn’t copy to the clipboard.');
     }
   }
 

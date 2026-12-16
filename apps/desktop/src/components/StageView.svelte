@@ -114,6 +114,18 @@
     </span>
   </div>
 
+  <!-- fork: pedal tones -->
+  {#if app.tone.stage}
+    {@const t = app.tone.stage}
+    <div class="window where tone" aria-label="Pedal tone">
+      <span class="name" title={t.chain.join(' → ')}>{t.name}</span>
+      <span class="sub">
+        {#if t.next}<span class="next">Next: {t.next.name} in {t.next.section}</span>{/if}
+        <span class="chain">{t.chain.join(' · ')}</span>
+      </span>
+    </div>
+  {/if}
+
   <div class="window" aria-label="Position">
     <span class="lbl">Bar</span>
     <span class="num">{tl ? app.bar + 1 : '–'}</span>
@@ -231,6 +243,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--text);
+  }
+  .tone .sub {
+    max-width: 100%;
+  }
+  .tone .next {
+    flex: none;
+    color: var(--accent);
+  }
+  .tone .chain {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .sub {
     display: flex;

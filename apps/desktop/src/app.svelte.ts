@@ -1896,6 +1896,11 @@ export class App {
     this.daily = goal ? dailyGoal(sumByDay(this.playedDays.values()), goal, localDay(Date.now()), this.recorder.sessionPlayedMs) : null;
   }
 
+  /** Fork (pedal tones): Song JSON section ids and names, null for imports. */
+  get sectionRefs(): SectionRefs {
+    return this.songSections;
+  }
+
   /** Section id → display name for Song JSON; imports already use names. */
   sectionName(key: string): string {
     return this.songSections?.find((s) => s.id === key)?.name ?? key;

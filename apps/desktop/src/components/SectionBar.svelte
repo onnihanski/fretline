@@ -77,6 +77,15 @@
     }
   }
   const dragBox = $derived(drag?.moved && tl ? frac(tl, Math.min(drag.from, drag.to), Math.max(drag.from, drag.to)) : null);
+  // Fork (pedal tones): a chip where the shown track's tone changes.
+  const tones = $derived(app.tone.timelineTones);
+  const toneChip = (i: number): string | null => {
+    const s = spans[i];
+    if (!s || !tones) return null;
+    if (s.sectionIndex < 0) return app.tone.toneName(tones.before);
+    const t = tones.list[s.sectionIndex];
+    return t?.changes ? app.tone.toneName(t.tone) : null;
+  };
   const label = (i: number) => {
     const s = spans[i]!;
     return s.sectionIndex >= 0 ? sectionLabel(tl!, s.sectionIndex) : '';
@@ -88,6 +97,7 @@
   <div class="sections" role="group" aria-label="Sections: click to loop one, drag across bars to loop a range" bind:this={track} onpointerdown={onDown}>
     {#each spans as s, i (i)}
       {@const name = label(i)}
+      {@const chip = toneChip(i)}
       <button
         class="span"
         class:lead={s.sectionIndex < 0}
@@ -96,9 +106,13 @@
         style:width={pct(s.end - s.start)}
         onclick={() => pick(i)}
         title="Loop {name || 'the bars before the first section'} ({barsText(s.firstBar, s.lastBar)})"
-        aria-label="Loop {name || 'lead-in'}, {barsText(s.firstBar, s.lastBar)}"
+        aria-label="Loop {name || 'lead-in'}, {barsText(s.firstBar, s.lastBar)}{chip ? `, tone ${chip}` : ''}"
       >
-        <span class="name">{name}{s.sectionIndex === current && repeat ? ` · ${repeat.repeat}/${repeat.of}` : ''}</span>
+        <span class="name"
+          >{name}{s.sectionIndex === current && repeat ? ` · ${repeat.repeat}/${repeat.of}` : ''}{#if chip}<span class="tone-chip" title="Pedal tone: {chip}"
+              >{chip}</span
+            >{/if}</span
+        >
       </button>
     {/each}
     {#if loopBox}
@@ -147,6 +161,15 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .tone-chip {
+    margin-left: 6px;
+    padding: 0 5px;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 500;
+    opacity: 0.85;
   }
   .loop {
     position: absolute;
